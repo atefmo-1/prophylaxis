@@ -41,3 +41,14 @@ export const IconPlay = () => (
     <path d="M7 4.5v11l8.5-5.5z" />
   </svg>
 );
+// Give the note under the board more room (chevrons apart), and give the board its room back (chevrons together).
+export const IconExpandNote = () => (
+  <svg {...base}>
+    <path d="M6 7l4-4 4 4M6 13l4 4 4-4" />
+  </svg>
+);
+export const IconCollapseNote = () => (
+  <svg {...base}>
+    <path d="M6 3l4 4 4-4M6 17l4-4 4 4" />
+  </svg>
+);

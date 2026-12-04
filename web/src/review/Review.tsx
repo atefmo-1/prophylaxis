@@ -6,7 +6,7 @@ import { gameSite, nameOf } from "../lib/player";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Arrow, type Movable } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
-import { IconFirst, IconLast, IconNext, IconPrev } from "../components/Icons";
+import { IconCollapseNote, IconExpandNote, IconFirst, IconLast, IconNext, IconPrev } from "../components/Icons";
 import { FirstReview } from "../components/Progress";
 import { Roll } from "../components/Roll";
 import { useGame, useGames } from "../data";
@@ -314,6 +314,88 @@ export function ReviewView({
   const them = { name: g.opponent, rating: g.opp_rating, change: null, accuracy: g.opp_accuracy, color: g.color === "white" ? ("black" as const) : ("white" as const) };
   const nextMistake = review.moves.findIndex((m, i) => i > index && m.mine && BAD.includes(m.class) && !m.decided);
 
+  // Phones: while stepping through moves or retrying a key moment, the board stays pinned at the top. The summary
+  // is for reading, so there it scrolls away like the rest of the page.
+  const pinned = mode.kind !== "summary";
+  const stage = useRef<HTMLDivElement>(null);
+  const wasPinned = useRef(pinned);
+  useEffect(() => {
+    if (pinned === wasPinned.current) return;
+    wasPinned.current = pinned;
+    const grid = stage.current?.parentElement;
+    if (!pinned || !grid || !matchMedia("(max-width: 899px)").matches) return;
+    // Bring the board to the top of the screen, with the note for the move right under it.
+    const top = grid.getBoundingClientRect().top + window.scrollY - 8;
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
+  }, [pinned]);
+
+  // Phones: a long note may not fit under the pinned board. The icon beside the tabs shrinks the board just enough
+  // for the whole note to show, so both stay in view; pressing it again gives the board its full size back.
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteFits, setNoteFits] = useState(true);
+  const [boardCap, setBoardCap] = useState<number | null>(null);
+  const fullBoard = useRef(0);
+  useEffect(() => {
+    const el = stage.current;
+    const grid = el?.parentElement;
+    const body = grid?.querySelector<HTMLElement>(".panel-body");
+    if (!el || !grid || !body) return;
+    const narrow = matchMedia("(max-width: 899px)");
+    const measure = () => {
+      const board = el.querySelector<HTMLElement>(".rv-board");
+      const head = grid.querySelector<HTMLElement>(".panel-head");
+      const note = body.firstElementChild as HTMLElement | null;
+      if (!pinned || !narrow.matches || !board || !head || !note) {
+        setNoteFits(true);
+        setBoardCap(null);
+        return;
+      }
+      // Everything pinned except the board, plus the tabs and the gap above the note.
+      const chrome = el.offsetHeight - board.offsetHeight + head.offsetHeight + 8;
+      const room = window.innerHeight - chrome - note.offsetHeight - 6;
+      // The board's full size: what it measures whenever the cap isn't what's holding it down.
+      // (A few pixels of slack: a capped board can differ from the cap by a rounding pixel.)
+      if (!noteOpen || room > board.offsetHeight + 4) fullBoard.current = board.offsetHeight;
+      // The icon only shows when this note needs the room; a short note leaves the board at full size.
+      setNoteFits(room >= fullBoard.current);
+      setBoardCap(noteOpen ? Math.max(160, Math.floor(room)) : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(body);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [pinned, noteOpen, index, mode]);
+
+  const toggleNote = () => {
+    setNoteOpen((o) => !o);
+    // Line the tabs up under the board, so the note shows from its first line.
+    const grid = stage.current?.parentElement;
+    const head = grid?.querySelector(".panel-head");
+    if (!grid || !head || !stage.current) return;
+    requestAnimationFrame(() => {
+      const gap = head.getBoundingClientRect().top - stage.current!.getBoundingClientRect().bottom;
+      if (gap < 0 || gap > 12) window.scrollBy({ top: gap - 8 });
+    });
+  };
+
+  // Phones: if you had scrolled down past the note (to the graph, say), the next move's note comes back up under the
+  // board, so stepping never leaves you looking at the board without what it means.
+  const shownIndex = useRef(index);
+  useEffect(() => {
+    if (index === shownIndex.current) return;
+    shownIndex.current = index;
+    const el = stage.current;
+    const head = el?.parentElement?.querySelector(".panel-head");
+    if (!pinned || !el || !head || !matchMedia("(max-width: 899px)").matches) return;
+    const hidden = head.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+    if (hidden < 0) window.scrollBy({ top: hidden - 8 });
+  }, [index, pinned]);
+
   const boardLabel =
     mode.kind === "moments" && attempt.status === "trying"
       ? `Find a better move for ${g.color}`
@@ -321,12 +403,36 @@ export function ReviewView({
         ? `Position after ${moveLabel(move.ply, move.san, move.color)}`
         : "Starting position";
 
+  // One set of move buttons: under the board on phones, under the graph beside the board on wide screens.
+  const controls = (
+    <div className="controls">
+      <button type="button" className="btn btn--icon ctl-end" onClick={() => stepMoves(-1)} disabled={index === -1} aria-label="First position">
+        <IconFirst />
+      </button>
+      <button type="button" className="btn btn--icon ctl-step" onClick={() => stepMoves(index - 1)} disabled={index === -1} aria-label="Previous move">
+        <IconPrev />
+      </button>
+      <button type="button" className="btn btn--icon ctl-step" onClick={() => stepMoves(index + 1)} disabled={index === n - 1} aria-label="Next move">
+        <IconNext />
+      </button>
+      <button type="button" className="btn btn--icon ctl-end" onClick={() => stepMoves(n - 1)} disabled={index === n - 1} aria-label="Last move">
+        <IconLast />
+      </button>
+      <button type="button" className="btn controls-next" onClick={() => stepMoves(nextMistake)} disabled={nextMistake < 0}>
+        Next mistake
+      </button>
+    </div>
+  );
+
   return (
-    <div className="rv">
+    <div className="rv rv--review" style={boardCap ? ({ "--board-cap": `${boardCap}px` } as React.CSSProperties) : undefined}>
       <h1 className="visually-hidden">
         Review: your game against {g.opponent}
       </h1>
       <div className="rv-grid">
+        {/* On phones this block stays at the top of the screen while you step through moves, so the board never
+            scrolls away from the buttons. On wide screens it dissolves into the grid. */}
+        <div ref={stage} className={`rv-stage${pinned ? " rv-stage--pinned" : ""}`}>
         <div className="rv-top">
           <PlayerStrip {...them} />
         </div>
@@ -338,6 +444,8 @@ export function ReviewView({
         </div>
         <div className="rv-bottom">
           <PlayerStrip {...me} you />
+        </div>
+        <div className="rv-stage-controls">{controls}</div>
         </div>
 
         <section className="rv-panel" aria-label="Review">
@@ -358,6 +466,18 @@ export function ReviewView({
               </Tabs.Trigger>
               <Tabs.Trigger value="moves">Moves</Tabs.Trigger>
             </Tabs.List>
+            {!noteFits && (
+              <button
+                type="button"
+                className="btn btn--icon note-toggle"
+                onClick={toggleNote}
+                aria-pressed={noteOpen}
+                aria-label={noteOpen ? "Make the board bigger again" : "Show the whole note"}
+                title={noteOpen ? "Bigger board" : "Whole note"}
+              >
+                {noteOpen ? <IconCollapseNote /> : <IconExpandNote />}
+              </button>
+            )}
           </header>
 
           <Tabs.Content value={tab} className="panel-body">
@@ -411,23 +531,7 @@ export function ReviewView({
 
           <footer className="panel-foot">
             <Graph review={review} index={index} onSelect={stepMoves} />
-            <div className="controls">
-              <button type="button" className="btn btn--icon" onClick={() => stepMoves(-1)} disabled={index === -1} aria-label="First position">
-                <IconFirst />
-              </button>
-              <button type="button" className="btn btn--icon" onClick={() => stepMoves(index - 1)} disabled={index === -1} aria-label="Previous move">
-                <IconPrev />
-              </button>
-              <button type="button" className="btn btn--icon" onClick={() => stepMoves(index + 1)} disabled={index === n - 1} aria-label="Next move">
-                <IconNext />
-              </button>
-              <button type="button" className="btn btn--icon" onClick={() => stepMoves(n - 1)} disabled={index === n - 1} aria-label="Last move">
-                <IconLast />
-              </button>
-              <button type="button" className="btn controls-next" onClick={() => stepMoves(nextMistake)} disabled={nextMistake < 0}>
-                Next mistake
-              </button>
-            </div>
+            {controls}
             <p className="panel-games">
               {newer ? <a href={href({ name: "game", id: newer, ply: null })}>Newer game</a> : <span />}
               {gameSite(g.url) ? (

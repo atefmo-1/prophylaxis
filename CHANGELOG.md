@@ -2,6 +2,14 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 4, 2026
+
+- **Game review on phones keeps the board in view:** in Key moments and Moves the board stays pinned at the top
+  while the notes scroll under it, and the move buttons sit right under the board instead of at the bottom of the
+  page. If you scroll past a note and press next, the new move's note comes back up under the board.
+- **The whole note, when it's long:** an icon beside the review tabs shrinks the board just enough for a long note
+  (or a key moment's buttons) to show in full. It only appears when the note doesn't fit.
+
 ## November 28, 2026
 
 - **A privacy page** ([privacy.html](https://atefmo-1.github.io/prophylaxis/privacy.html)), linked from the player

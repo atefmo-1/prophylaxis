@@ -918,3 +918,122 @@
     overflow: visible;
   }
 }
+
+/* ---------- Phones: the board stays pinned while you step through a game ---------- */
+
+/* On wide screens the stage dissolves into the grid and the buttons sit under the graph, beside the board. */
+.rv-stage { display: contents; }
+.rv-stage-controls { display: none; }
+
+@media (max-width: 899px) {
+  /* The board takes the width, but leaves at least ~150px of the screen for the note under it. */
+  .rv--review {
+    --strip: 28px;
+    --board: min(clamp(240px, min(calc(100vw - 32px), calc(100svh - 320px)), 620px), var(--board-cap, 620px));
+  }
+
+  .rv--review .rv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: "stage" "panel";
+    row-gap: 0;
+  }
+
+  .rv--review .rv-stage {
+    grid-area: stage;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--strip) 6px var(--board) var(--strip) auto;
+    grid-template-areas: "top" "eval" "board" "bottom" "controls";
+    row-gap: 5px;
+    /* Full-bleed, so the notes scrolling underneath never show at the sides. */
+    margin: -8px -16px 0;
+    padding: 6px 16px 8px;
+    background: var(--c-bg);
+  }
+
+  .rv--review .rv-stage--pinned {
+    position: sticky;
+    top: 0;
+    z-index: 11; /* over the site's top bar, which slides under it */
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    box-shadow: 0 1px 0 var(--c-line);
+  }
+
+  .rv--review .evalbar { height: 6px; }
+
+  /* A short screen shrinks the board, centred; the buttons keep a full phone's width so they stay easy to hit. */
+  .rv--review .rv-stage > .rv-top,
+  .rv--review .rv-stage > .rv-eval,
+  .rv--review .rv-stage > .rv-board,
+  .rv--review .rv-stage > .rv-bottom {
+    justify-self: center;
+    width: var(--board);
+    min-width: 0;
+  }
+
+  .rv-stage-controls {
+    display: block;
+    grid-area: controls;
+    justify-self: center;
+    width: min(100%, max(var(--board), 343px));
+    min-width: 0;
+  }
+
+  .rv--review .panel-foot .controls { display: none; }
+
+  /* Previous and next are what you press most, so they get the width; first and last stay quiet at the ends. */
+  .rv-stage .controls {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) 36px auto;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .rv-stage .controls .btn {
+    width: auto;
+    min-height: 40px;
+  }
+
+  .rv-stage .controls .ctl-end {
+    background: none;
+    box-shadow: none;
+    color: var(--c-ink-3);
+  }
+
+  .rv-stage .controls .ctl-step {
+    background: var(--c-panel);
+  }
+
+  .rv-stage .controls .controls-next {
+    margin-left: 4px;
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  /* Slimmer mode tabs, so the move's note gets the room under the pinned board. */
+  .rv--review .rv-panel { margin-top: 8px; }
+  .rv--review .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px 0;
+  }
+
+  .rv--review .panel-tabs { flex: 1; min-width: 0; }
+
+  /* Beside the tabs, as tall as them: shows the whole note, or gives the board its room back. */
+  .rv .note-toggle {
+    flex: none;
+    width: 36px;
+    min-height: 36px;
+    border-radius: 10px;
+    background: var(--c-panel-2);
+    box-shadow: none;
+    color: var(--c-ink-2);
+  }
+
+  .rv .note-toggle[aria-pressed="true"] { background: var(--c-panel-2); color: var(--c-ink); }
+  .rv--review .panel-tabs button { padding: 4px 0; font-size: 14px; }
+}
