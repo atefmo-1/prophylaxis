@@ -6,10 +6,15 @@
 // reuses the review screen, and the extension promises no analytics), inside another page (the portfolio's live demo
 // promises nothing leaves the browser), with Do Not Track or Global Privacy Control, or after "Stop counting my
 // visits" in the player menu.
+//
+// Whether people come back: the day of the last visit stays on this device, and each new day's first visit sends
+// only how long it has been, in rough steps ("visit/2-7-days/own-games"). No id or date leaves the browser, so
+// visits can't be joined into a person's history.
 
 /** The GoatCounter site code (https://<SITE>.goatcounter.com). Empty: nothing is counted. */
 const SITE = "atefmo";
 const OFF_KEY = "coach.analytics.off";
+const LAST_KEY = "coach.analytics.lastVisit"; // the local day of the last visit, "2026-12-04"; never sent
 
 function optedOut(): boolean {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
@@ -43,7 +48,10 @@ export const canChooseCounting = () => !!SITE && website() && !local() && !embed
 export function setCounting(on: boolean) {
   try {
     if (on) localStorage.removeItem(OFF_KEY);
-    else localStorage.setItem(OFF_KEY, "1");
+    else {
+      localStorage.setItem(OFF_KEY, "1");
+      localStorage.removeItem(LAST_KEY);
+    }
   } catch {
     // Storage unavailable: the browser's own Do Not Track setting is the way to say no.
   }
@@ -71,3 +79,33 @@ export const countPage = (page: string) => send(page, false);
 
 /** Something happened: "first-review-done", "vote/yes/hanging_piece". */
 export const countEvent = (name: string) => send(name, true);
+
+/** Who is visiting, as far as this device shows: their own games are here, only the sample, or nothing yet. */
+export type Visitor = "own-games" | "sample" | "no-games";
+
+const day = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** How long since the last visit, in the steps that are counted. Null when it's the same day. */
+export function returnStep(last: string | null, today: string, visitor: Visitor): string | null {
+  if (last === today) return null;
+  // A device with games but no recorded visit was used before visits were counted: back, after an unknown gap.
+  if (!last) return visitor === "no-games" ? "first" : "back-unknown";
+  const days = Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000);
+  if (!(days >= 1)) return "back-unknown"; // a clock that moved backwards, or an unreadable date
+  return days === 1 ? "1-day" : days <= 7 ? "2-7-days" : days <= 30 ? "8-30-days" : "31-plus-days";
+}
+
+/** Once a day per device: whether this is a first visit or a return, and roughly after how long. */
+export function countVisit(visitor: Visitor) {
+  if (!counting()) return;
+  const today = day(new Date());
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LAST_KEY);
+    localStorage.setItem(LAST_KEY, today);
+  } catch {
+    return; // without storage every visit would look like a first one, so nothing is counted
+  }
+  const step = returnStep(last, today, visitor);
+  if (step) countEvent(`visit/${step}/${visitor}`);
+}

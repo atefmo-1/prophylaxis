@@ -9,6 +9,9 @@ The changes a player would notice, newest first. Each links to the study or repo
   page. If you scroll past a note and press next, the new move's note comes back up under the board.
 - **The whole note, when it's long:** an icon beside the review tabs shrinks the board just enough for a long note
   (or a key moment's buttons) to show in full. It only appears when the note doesn't fit.
+- **Return visits are counted, anonymously:** once a day the website counts whether a visit is a first one or a
+  return, and roughly how long since the last ("2 to 7 days"). The day of your last visit stays on your device and
+  is never sent ([privacy.html](https://atefmo-1.github.io/prophylaxis/privacy.html)).
 
 ## November 28, 2026
 

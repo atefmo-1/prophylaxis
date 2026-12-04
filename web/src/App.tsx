@@ -5,7 +5,7 @@ import { HoldButton } from "./components/HoldButton";
 import { Mark } from "./components/Mark";
 import { ComparePill, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
-import { canChooseCounting, countPage, counting, setCounting } from "./lib/analytics";
+import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
 import { REPO, timeLeft } from "./lib/format";
 import { useTheme, type ThemeChoice } from "./lib/theme";
 import { ComparisonProvider, useCurrentComparison } from "./library/Comparison";
@@ -215,6 +215,10 @@ function Shell() {
 
   const page = !player ? "/start" : `${isSample ? "/sample" : ""}/${PAGE_NAMES[route.name]}`;
   useEffect(() => countPage(page), [page]);
+  // Once per load, with who this device belongs to as the page opened (the player is read from storage at once).
+  const visitor: Visitor = !player ? "no-games" : isSample ? "sample" : "own-games";
+  const firstVisitor = useRef(visitor);
+  useEffect(() => countVisit(firstVisitor.current), []);
 
   return (
     <div className="shell">
