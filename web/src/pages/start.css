@@ -541,6 +541,15 @@
   line-height: 1.55;
 }
 
+.start-maker {
+  margin: 28px 0 0;
+  color: var(--c-ink-3);
+  font-size: 14px;
+}
+
+.start-maker a { color: var(--c-ink-2); }
+.start-maker a:hover { color: var(--c-ink); }
+
 .start-facts b {
   display: block;
   margin-bottom: 4px;

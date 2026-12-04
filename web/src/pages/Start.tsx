@@ -4,7 +4,7 @@ import { Move as Figurine, Notation } from "../components/Notation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Board, type Arrow } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
-import { CLASS_META, moveLabel, REPO } from "../lib/format";
+import { CLASS_META, MAKER, moveLabel, REPO } from "../lib/format";
 import { uciOfSan } from "../lib/rules";
 import type { MoveClass } from "../types";
 import { helloExtension } from "../library/bridge";
@@ -207,6 +207,9 @@ export function Start() {
           It never looks at a game in progress.
         </li>
       </ul>
+      <p className="start-maker">
+        Made by {MAKER.name}. See what else I build at <a href={MAKER.url}>{MAKER.site}</a>.
+      </p>
     </div>
   );
 }

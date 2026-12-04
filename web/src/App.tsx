@@ -6,7 +6,7 @@ import { Mark } from "./components/Mark";
 import { ComparePill, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
 import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
-import { REPO, timeLeft } from "./lib/format";
+import { MAKER, REPO, timeLeft } from "./lib/format";
 import { useTheme, type ThemeChoice } from "./lib/theme";
 import { ComparisonProvider, useCurrentComparison } from "./library/Comparison";
 import { LibraryProvider, useLibrary, useLibraryStatus } from "./library/Library";
@@ -123,6 +123,10 @@ function PlayerMenu({ player }: { player: string }) {
         <a href={`${REPO}#licence`} target="_blank" rel="noreferrer" onClick={close}>
           Source code and licences
           <span className="me-note">Free software: GPL-3.0, with Maia-3 (CSSLab) under AGPL-3.0.</span>
+        </a>
+        <a href={MAKER.url} target="_blank" rel="noreferrer" onClick={close}>
+          Made by {MAKER.name}
+          <span className="me-note">What else I build, and how to reach me: {MAKER.site}.</span>
         </a>
         <button
           type="button"
