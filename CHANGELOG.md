@@ -2,6 +2,13 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 11, 2026
+
+- **Play the better line on the board:** on a mistake in Moves, "Play the better line" plays the engine's line from
+  the position before it, one move at a time, and "Play what it allowed" plays out the answer your move let in. On
+  your opponent's mistakes, "Play how to punish it" does the same for your best answer. Key moments get the better
+  line once you've found or seen the answer. Arrow keys step through the line, Escape (or "Back to the game") returns.
+
 ## December 4, 2026
 
 - **Game review on phones keeps the board in view:** in Key moments and Moves the board stays pinned at the top

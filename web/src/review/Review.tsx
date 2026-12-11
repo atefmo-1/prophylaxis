@@ -1,7 +1,7 @@
 // The game review: board first, coach panel beside it. Opens on a summary, then key moments as retry puzzles.
 import * as Tabs from "@radix-ui/react-tabs";
 import { usePill } from "../lib/motion";
-import { Notation } from "../components/Notation";
+import { Move as San, Notation } from "../components/Notation";
 import { gameSite, nameOf } from "../lib/player";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type Arrow, type Movable } from "../components/Board";
@@ -20,7 +20,7 @@ import { gradeOf, recordAttempt } from "../lib/practice";
 import { dragToUci, isCheck, legalDests, pieceAt, playUci, sanOf, uciOfSan } from "../lib/rules";
 import { tacticArrows } from "../lib/shapes";
 import { href, replacePly } from "../router";
-import type { GameReview as ReviewData, MoveClass, MoveTag } from "../types";
+import type { Move, GameReview as ReviewData, MoveClass, MoveTag } from "../types";
 import { EvalBar, Graph, PlayerStrip, Scoresheet } from "./parts";
 import "./review.css";
 import { LoadError } from "../components/LoadError";
@@ -30,6 +30,51 @@ const SUMMARY_CLASSES: MoveClass[] = ["brilliant", "great", "best", "excellent",
 
 type Mode = { kind: "summary" } | { kind: "moments"; step: number } | { kind: "moves" } | { kind: "done" };
 type Attempt = { status: "trying" | "found" | "shown" | "skipped"; tries: string[]; last: string | null; hinted?: boolean };
+
+// ----- engine lines played out on the board -----
+// "best": what you could have played instead, from the position before the move.
+// "reply": the answer the move allowed, from the position after it (for their mistake: how you could have punished it).
+type LineKind = "best" | "reply";
+type LineView = { kind: LineKind; at: number }; // at: how many of the line's moves are on the board (0 = its start)
+
+/** The lines worth playing out for a move: only a clear error, while the game was still open, and longer than the
+ *  one move an arrow already shows. */
+function linesFor(m: Move): LineKind[] {
+  if (m.decided || !BAD.includes(m.class)) return [];
+  const out: LineKind[] = [];
+  if (m.mine && m.best_line.length >= 2 && m.best_uci !== m.uci) out.push("best");
+  if (m.reply_line.length >= 2) out.push("reply");
+  return out;
+}
+
+function lineTitle(m: Move, kind: LineKind): string {
+  if (kind === "best") return "The better line";
+  return m.mine ? `What ${m.san} allowed` : "How you could punish it";
+}
+
+function lineButton(m: Move, kind: LineKind): string {
+  if (kind === "best") return "Play the better line";
+  return m.mine ? `Play what ${m.san} allowed` : "Play how to punish it";
+}
+
+/** A saved line, played out: the position after each of its moves, and the ply and side of its first move. */
+function lineOf(review: ReviewData, i: number, kind: LineKind) {
+  const m = review.moves[i];
+  const start = kind === "best" ? (i >= 1 ? review.moves[i - 1].fen : review.start_fen) : m.fen;
+  const fens = [start];
+  const ucis: string[] = [];
+  for (const san of kind === "best" ? m.best_line : m.reply_line) {
+    const uci = uciOfSan(fens[fens.length - 1], san);
+    const next = uci && playUci(fens[fens.length - 1], uci);
+    if (!uci || !next) break;
+    ucis.push(uci);
+    fens.push(next);
+  }
+  const firstPly = kind === "best" ? m.ply : m.ply + 1;
+  const firstColor = kind === "best" ? m.color : m.color === "white" ? ("black" as const) : ("white" as const);
+  return { fens, ucis, sans: (kind === "best" ? m.best_line : m.reply_line).slice(0, ucis.length), firstPly, firstColor };
+}
+type PlayedLine = ReturnType<typeof lineOf>;
 
 /** The tag that best explains a move: what it allowed beats what it missed beats the clock. */
 function mainTag(tags: MoveTag[]): MoveTag | undefined {
@@ -196,12 +241,14 @@ export function ReviewView({
   );
   const [attempts, setAttempts] = useState<Record<number, Attempt>>({});
   const [threat, setThreat] = useState(false);
+  const [line, setLine] = useState<LineView | null>(null);
 
   const go = useCallback(
     (i: number) => {
       const next = Math.min(n - 1, Math.max(-1, i));
       setIndex(next);
       setThreat(false);
+      setLine(null);
       replacePly(g.id, next + 1);
     },
     [n, g.id],
@@ -214,13 +261,36 @@ export function ReviewView({
     [go],
   );
 
-  // Arrow keys step through the game, except while a key moment is waiting for your move.
+  // The line being played out on the board, if any.
+  const played = line && index >= 0 ? lineOf(review, index, line.kind) : null;
+  const lineAt = line && played ? Math.min(line.at, played.ucis.length) : 0;
+  const openLine = (kind: LineKind) => {
+    setThreat(false);
+    setLine({ kind, at: 1 });
+    countEvent(`line-played/${kind}`);
+  };
+  const stepLine = useCallback((at: number) => setLine((l) => l && { ...l, at }), []);
+
+  // Arrow keys step through the game, except while a key moment is waiting for your move. While a line is played
+  // out, they step through the line instead, and Escape goes back to the game.
   const solving = useRef(false);
+  const lineLength = played?.ucis.length ?? 0;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Not while typing, and not on tabs or a choice group, whose own arrow keys move between their buttons.
       const own = (e.target as HTMLElement).closest('input, textarea, [role="tablist"], [role="group"]');
       if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || solving.current || own) return;
+      if (line) {
+        const at: Record<string, number> = { ArrowLeft: line.at - 1, ArrowRight: line.at + 1, Home: 0, End: lineLength };
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setLine(null);
+        } else if (e.key in at) {
+          e.preventDefault();
+          stepLine(Math.min(lineLength, Math.max(0, at[e.key])));
+        }
+        return;
+      }
       const map: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: -1, End: n - 1 };
       if (!(e.key in map)) return;
       e.preventDefault();
@@ -228,7 +298,7 @@ export function ReviewView({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, n, stepMoves]);
+  }, [index, n, stepMoves, line, lineLength, stepLine]);
 
   // ----- key-moment retry -----
   const momentPly = mode.kind === "moments" ? moments[mode.step] : null;
@@ -307,8 +377,25 @@ export function ReviewView({
     arrows = tacticArrows(before, move.best_uci, "best");
   }
 
+  if (played && line && move) {
+    fen = played.fens[lineAt];
+    const before = line.kind === "best" ? (index >= 1 ? review.moves[index - 1].uci : null) : move.uci;
+    lastMove = lineAt > 0 ? played.ucis[lineAt - 1] : before;
+    badge = null;
+    arrows = [];
+    movable = null;
+    check = isCheck(fen);
+  }
+
   // The eval bar follows the position on the board: before the mistake while you look for a better move.
-  const shownPly = mode.kind === "moments" && momentPly !== null && !threat ? momentPly - 1 : index + 1;
+  // A line has no evaluation of its own: the better line keeps the position before the move, the reply the one after.
+  const shownPly = line
+    ? line.kind === "best"
+      ? index
+      : index + 1
+    : mode.kind === "moments" && momentPly !== null && !threat
+      ? momentPly - 1
+      : index + 1;
   const whiteWin = shownPly >= 1 ? review.moves[shownPly - 1].win_white : review.start_win_white;
   const me = { name: player, rating: g.rating, change: g.rating_change, accuracy: g.accuracy, color: g.color };
   const them = { name: g.opponent, rating: g.opp_rating, change: null, accuracy: g.opp_accuracy, color: g.color === "white" ? ("black" as const) : ("white" as const) };
@@ -397,7 +484,9 @@ export function ReviewView({
   }, [index, pinned]);
 
   const boardLabel =
-    mode.kind === "moments" && attempt.status === "trying"
+    played && line && move && lineAt > 0
+      ? `${lineTitle(move, line.kind)}, after ${moveLabel(played.firstPly + lineAt - 1, played.sans[lineAt - 1], lineColor(played, lineAt - 1))}`
+      : mode.kind === "moments" && attempt.status === "trying"
       ? `Find a better move for ${g.color}`
       : move
         ? `Position after ${moveLabel(move.ply, move.san, move.color)}`
@@ -452,6 +541,7 @@ export function ReviewView({
           <Tabs.Root
             value={tab}
             onValueChange={(v) => {
+              setLine(null);
               if (v === "summary") setMode({ kind: "summary" });
               else if (v === "moments") startMoments(0);
               else stepMoves(index);
@@ -497,8 +587,16 @@ export function ReviewView({
                   finishMoment("skipped", null);
                   nextMoment();
                 }}
-                onThreat={() => setThreat((t) => !t)}
+                onThreat={() => {
+                  setLine(null);
+                  setThreat((t) => !t);
+                }}
                 onNext={nextMoment}
+                line={line}
+                played={played}
+                onLine={openLine}
+                onStepLine={stepLine}
+                onCloseLine={() => setLine(null)}
               />
             )}
 
@@ -523,7 +621,9 @@ export function ReviewView({
               </div>
             )}
 
-            {mode.kind === "moves" && <MoveNote review={review} index={index} />}
+            {mode.kind === "moves" && (
+              <MoveNote review={review} index={index} line={line} played={played} onLine={openLine} onStepLine={stepLine} onCloseLine={() => setLine(null)} />
+            )}
 
             {mode.kind !== "summary" && <Scoresheet moves={review.moves} index={index} onSelect={stepMoves} />}
           </Tabs.Content>
@@ -562,6 +662,7 @@ function MomentCard({
   onSkip,
   onThreat,
   onNext,
+  ...lines
 }: {
   review: ReviewData;
   step: number;
@@ -574,7 +675,7 @@ function MomentCard({
   onSkip: () => void;
   onThreat: () => void;
   onNext: () => void;
-}) {
+} & LineProps) {
   const m = review.moves[ply - 1];
   const g = review.game;
   const total = keyMoments(review).length;
@@ -658,7 +759,13 @@ function MomentCard({
           )}
           <HabitLine review={review} tags={m.tags} />
           <Vote id={`${g.id}-${m.ply}`} kind={tag?.tag ?? "no_reason"} />
+          {lines.line?.kind === "best" && lines.played && <LinePlayer move={m} {...lines} line={lines.line} played={lines.played} />}
           <div className="coach-actions">
+            {linesFor(m).includes("best") && lines.line?.kind !== "best" && (
+              <button type="button" className="btn" onClick={() => lines.onLine("best")}>
+                Play the better line
+              </button>
+            )}
             {m.reply_line[0] && (
               <button type="button" className="btn" aria-pressed={threat} onClick={onThreat}>
                 {threat ? "Back to the better move" : `Show what ${m.san} allowed`}
@@ -675,7 +782,61 @@ function MomentCard({
   );
 }
 
-function MoveNote({ review, index }: { review: ReviewData; index: number }) {
+type LineProps = {
+  line: LineView | null;
+  played: PlayedLine | null;
+  onLine: (kind: LineKind) => void;
+  onStepLine: (at: number) => void;
+  onCloseLine: () => void;
+};
+
+const lineColor = (l: PlayedLine, i: number) => (i % 2 === 0 ? l.firstColor : l.firstColor === "white" ? "black" : "white");
+
+/** A line played out on the board: its moves, the one on the board marked, and buttons to step through it. */
+function LinePlayer({ move, line, played, onStepLine, onCloseLine }: { move: Move; line: LineView; played: PlayedLine } & Omit<LineProps, "line" | "played">) {
+  const at = Math.min(line.at, played.ucis.length);
+  const last = played.ucis.length;
+  // Opening a line can push it below the fold of a long note: bring it into view once.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div className="line" ref={box} aria-label={lineTitle(move, line.kind)}>
+      <div className="line-head">
+        <p className="line-title">{lineTitle(move, line.kind)}</p>
+        <button type="button" className="btn btn--quiet line-close" onClick={onCloseLine}>
+          Back to the game
+        </button>
+      </div>
+      <div className="line-body">
+        <button type="button" className="btn btn--icon line-step" onClick={() => onStepLine(at - 1)} disabled={at === 0} aria-label="Previous move in the line">
+          <IconPrev />
+        </button>
+        <button type="button" className="btn btn--icon line-step" onClick={() => onStepLine(at + 1)} disabled={at === last} aria-label="Next move in the line">
+          <IconNext />
+        </button>
+        <ol className="line-moves">
+          {played.sans.map((san, i) => {
+            const ply = played.firstPly + i;
+            const color = lineColor(played, i);
+            const number = color === "white" || i === 0 ? moveLabel(ply, "", color).trim() : "";
+            return (
+              <li key={i}>
+                <button type="button" className="line-move" aria-current={i + 1 === at || undefined} onClick={() => onStepLine(i + 1)}>
+                  {number && <span className="line-num">{number}</span>}
+                  <San san={san} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function MoveNote({ review, index, ...lines }: { review: ReviewData; index: number } & LineProps) {
   if (index < 0) {
     return (
       <div className="coach coach--compact">
@@ -703,6 +864,19 @@ function MoveNote({ review, index }: { review: ReviewData; index: number }) {
           {e.lines.map((l) => (
             <p key={l}>{l}</p>
           ))}
+          {lines.line && lines.played ? (
+            <LinePlayer move={m} {...lines} line={lines.line} played={lines.played} />
+          ) : (
+            linesFor(m).length > 0 && (
+              <div className="coach-actions">
+                {linesFor(m).map((kind) => (
+                  <button key={kind} type="button" className="btn" onClick={() => lines.onLine(kind)}>
+                    {lineButton(m, kind)}
+                  </button>
+                ))}
+              </div>
+            )
+          )}
           {m.mine && BAD.includes(m.class) && <HabitLine review={review} tags={m.tags} />}
           {m.mine && BAD.includes(m.class) && <Vote id={`${review.game.id}-${m.ply}`} kind={mainTag(m.tags)?.tag ?? "no_reason"} />}
         </>
