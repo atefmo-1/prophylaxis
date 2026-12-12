@@ -13,7 +13,7 @@ import { getDevice, inView, pliesOf, type Device } from "./device";
 import { forgetCompared } from "./compared";
 import { getHuman, getTactics, reviewGame, withHuman } from "./reviewer";
 import { forget, loadGames, saveGame } from "./store";
-import { countEvent } from "../lib/analytics";
+import { countEvent, countGameReviewed, countPlayerAdded } from "../lib/analytics";
 
 const PLAYER_KEY = "prophylaxis.player";
 /**
@@ -67,6 +67,21 @@ const writeTarget = (who: string, n: number | null) => {
     // Without storage, the budget is worked out again next visit.
   }
 };
+
+// Whether this player's games have loaded on the site before in this browser, so "player-added" is counted once per
+// player (lib/analytics.ts: only the site is sent, never the name). The flag stays on this device and goes with
+// deleting the player's reviews. A player with a review budget already saved was added before the flag existed.
+const addedKey = (who: string) => `prophylaxis.added.${who.toLowerCase()}`;
+/** True the first time this player's games load here; marks them as added. False when storage is unavailable. */
+function firstLoad(who: string): boolean {
+  try {
+    const before = localStorage.getItem(addedKey(who)) !== null || localStorage.getItem(targetKey(who)) !== null;
+    localStorage.setItem(addedKey(who), "1");
+    return !before;
+  } catch {
+    return false; // without storage every visit would look like the first, so nothing is counted
+  }
+}
 
 /**
  * How far from `from` one budget on this device reaches (`span`, done games are free), how many of those games still
@@ -235,6 +250,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const done = new Set(have.filter((s) => s.version === ANALYSIS_VERSION).map((s) => s.review.game.id));
       const ready = getDevice(); // a second's speed check the first time, while the games arrive
       const all = who === SAMPLE ? await sampleGames() : await fetchGames(who, MONTHS, MAX_GAMES);
+      // Checked before the budget below is first saved, which would otherwise mark a new player as known.
+      if (who !== SAMPLE && live() && firstLoad(who)) countPlayerAdded(siteOf(who));
       dev = device.current = await ready;
       if (paused.current) dev.pool.pause();
       const games = all.slice(0, MAX_GAMES);
@@ -285,6 +302,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         if (!live()) return;
         await saveGame(who.toLowerCase(), entry);
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);
+        if (who !== SAMPLE) countGameReviewed("own");
         if (first) {
           countEvent("first-review-done");
           first = false;
@@ -420,6 +438,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     run.current++;
     device.current?.pool.cancel();
     writeTarget(player, null);
+    try {
+      localStorage.removeItem(addedKey(player));
+    } catch {
+      // Nothing was stored, then.
+    }
     await forget(player.toLowerCase());
     await forgetCompared(player);
     writePlayer(null);

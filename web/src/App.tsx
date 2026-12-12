@@ -53,7 +53,7 @@ function CountingSwitch() {
     >
       {on ? "Stop counting my visits" : "Count my visits again"}
       <span className="me-note">
-        {on ? "Pages opened and a few actions are counted anonymously: never your username or games." : "Nothing is counted from this browser."}
+        {on ? "Pages opened, players added, games reviewed and a few actions are counted anonymously: never your username or games." : "Nothing is counted from this browser."}
       </span>
     </button>
   );
