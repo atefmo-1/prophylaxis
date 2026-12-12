@@ -12,6 +12,10 @@ The changes a player would notice, newest first. Each links to the study or repo
 - **Two more anonymous counts:** that a player was added (only whether on chess.com or Lichess) and that the website
   reviewed a game. Never a username or a game; the same opt-out turns them off, and the extension counts nothing.
   [What is counted](https://atefmo-1.github.io/prophylaxis/privacy.html).
+- **The tactic names, checked on 25,000 more games:** November games between Lichess players rated 1300 or less,
+  played after the model's training puzzles were collected. Skewers, discovered attacks and trapped pieces now
+  each have 300 or more real cases behind them, and the scores held (0.82, 0.89 and 0.77). Nothing the site shows
+  changed. [The report](ml/REPORT.md).
 
 ## December 11, 2026
 

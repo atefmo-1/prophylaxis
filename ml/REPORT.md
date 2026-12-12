@@ -65,6 +65,8 @@ uv run pytest
 | `games`, `blunders` | 10,000 real games; Stockfish finds the blunders | 3 h on 7 cores |
 | `real` | scores the real blunders and decides what ships | 3 min |
 | `siteline` | the test half again, with the line the site's shallower search gives | 6 min |
+| `games-extra 2026-11 25000 8` | 25,000 November games; Stockfish finds the blunders (report only) | 4 h 40 min on 8 workers |
+| `real-extra 2026-11` | scores the September test half plus November, with intervals | 5 min |
 | `bundle` | practice puzzles into `web/public/puzzles/` | 1 min |
 
 - **Resuming.** Each step reads the previous one's output from `ml/data/` (ignored by git), so any step can be
@@ -258,6 +260,35 @@ The shallower search starts with the same move every time, but its line often di
 0 to 8 points of F1, mostly in recall. Every theme the site shows keeps a precision of 0.73 or more, so a name the
 site shows is still right about three times in four or better.
 
+**A second, larger test set from November** (`games-extra` and `real-extra` steps; `results/games-extra.md`,
+`results/games-extra.json`). The test half has only 53 skewers, 152 discovered attacks and 197 trapped pieces, too
+few for tight intervals. So 25,000 more games were scanned the same way, from the November 2026 Lichess database
+(the first 25,000 of 443,174 that pass the same filter). Every one was played after the puzzles were downloaded
+(2026-10-24), so none can be a training puzzle. That gives **25,782 more blunders from 15,503 games**. Pooled with the
+September test half: **30,943 blunders from 18,593 games**. This set is only reported; what the site names was
+still decided on the September val half, and nothing shipped changed.
+
+| Theme | Blunders: Sept test → pooled | CNN v2, Sept test | CNN v2, November only | CNN v2, pooled (P / R) |
+|---|---:|---:|---:|---:|
+| skewer | 53 → **311** | 0.83 (0.76–0.89) | 0.82 (0.79–0.85) | **0.82 (0.80–0.85)** (0.74 / 0.92) |
+| discoveredAttack | 152 → **937** | 0.89 (0.85–0.92) | 0.89 (0.88–0.91) | **0.89 (0.88–0.90)** (0.89 / 0.90) |
+| trappedPiece | 197 → **1,070** | 0.78 (0.73–0.81) | 0.76 (0.74–0.78) | **0.77 (0.75–0.78)** (0.79 / 0.74) |
+| pin | 214 → 1,347 | 0.81 (0.77–0.84) | 0.81 (0.79–0.82) | 0.81 (0.79–0.82) (0.85 / 0.77) |
+| fork | 582 → 3,721 | 0.91 (0.89–0.92) | 0.91 (0.90–0.91) | 0.91 (0.90–0.91) (0.87 / 0.95) |
+| backRankMate | 29 → 182 | 0.92 (0.86–0.97) | 0.92 (0.89–0.95) | 0.92 (0.90–0.95) (0.86 / 1.00) |
+
+- **The September numbers hold.** On games the model and the ship decisions never saw, each of these six lands within 2
+  points of its September test score, and each pooled interval is at most 5 points wide (skewer's was 13).
+- **The rules still score 0 on all four** of skewer, discovered attack, trapped piece and pin; on fork they score
+  0.83 (0.82–0.83) pooled, against the model's 0.91.
+- **Skewer is the weakest on precision** (0.74): the model calls some lines a skewer that the tagger doesn't. Trapped
+  piece is the weakest overall (0.77), mostly on recall.
+- **When there's nothing to name:** on the 10,194 pooled blunders with none of the 15 themes, the model names one
+  for 9.3% of them (September test half: 9.9%).
+- **The full table**, all 15 themes with the rules and the site columns, is in `results/games-extra.md`. These use
+  the same 1M-node labelling line as the test half above; the site's-line check was run on the September test half
+  only.
+
 **What ships**, decided on the val half (`real` step). A theme the model beat the rules on in the puzzle test must
 also beat them on real blunders, with **precision of at least 0.6, on at least 20 cases**:
 
@@ -440,8 +471,8 @@ above is the evidence for that.
   position alone" (v1 did that harder task and scored 0.81 on puzzles). Given the site's own shallower line
   instead, the model drops by 0 to 8 points of F1 and keeps a precision of 0.73 or more on every theme it names.
 - **Rare themes have little real evidence.** Attraction, double check and smothered mate had fewer than 20 real
-  blunders in the deciding half, so the site doesn't use them. Back-rank mate shipped on 29 test cases; its
-  interval is wide (0.86–0.97).
+  blunders in the deciding half, so the site doesn't use them. Back-rank mate shipped on 29 test cases; with
+  November added it has 182, at 0.92 (0.90–0.95).
 - **Lichess, not chess.com.** The real games are Lichess rapid games, rated 1300 or less. A chess.com 225 player is
   weaker than most of them.
 - **The puzzle split for v2 is not v1's.** Comparisons between the two models are made on real games, which neither
