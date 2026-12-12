@@ -4,7 +4,7 @@ in order, each in its own process (LightGBM and PyTorch each bring their own Ope
 import subprocess
 import sys
 
-STEPS = ["fetch", "data", "rules", "encode", "lgbm", "cnn", "export", "web", "fixtures", "report", "analysis", "games", "blunders", "real", "siteline", "person", "bundle"]  # then, by hand: human, and human-score <answers.json>; chesscom needs ml/rating's games
+STEPS = ["fetch", "data", "rules", "encode", "lgbm", "cnn", "export", "web", "fixtures", "report", "analysis", "dedup", "games", "blunders", "real", "siteline", "person", "bundle"]  # then, by hand: human, and human-score <answers.json>; chesscom needs ml/rating's games
 
 
 def _print_scores(scores: dict) -> None:
@@ -27,6 +27,15 @@ def run(step: str) -> None:
         result = rules("test")
         print(f"python and typescript rules disagree on {result['python_ts_disagree']} of {result['n']} puzzles")
         _print_scores(result["python"])
+    elif step == "dedup":
+        from .dedup import run as dedup
+
+        result = dedup()
+        s = result["scores"]
+        print(f"  {result['test_position_in_train_or_val']:,} of {result['test']:,} test positions are also in train or val")
+        for name in ("all", "unseen", "seen"):
+            print(f"  {name:6s} n={s[name]['n']:7,d}  rules {s[name]['rules']['macro_f1']:.3f}"
+                  f"  lgbm {s[name]['lgbm']['macro_f1']:.3f}  cnn int8 {s[name]['cnn_int8']['macro_f1']:.3f}")
     elif step == "encode":
         from .encode import build
 
@@ -78,6 +87,30 @@ def run(step: str) -> None:
         from .games import find_blunders
 
         print(find_blunders())
+    elif step == "games-extra":
+        # uv run tactics games-extra [month] [games] [workers]: a later month's games, only ever reported
+        from .fetch import DATA
+        from .games import fetch_games, find_blunders, month_url
+
+        month = sys.argv[2] if len(sys.argv) > 2 else "2026-11"
+        n = int(sys.argv[3]) if len(sys.argv) > 3 else 25_000
+        workers = int(sys.argv[4]) if len(sys.argv) > 4 else 8
+        folder = DATA / f"games-{month}"
+        pgn = folder / "games.pgn"
+        if not pgn.exists() or pgn.read_text().count("[Event ") < n:
+            print(fetch_games(n, month_url(month), folder), flush=True)
+        print(find_blunders(workers, folder))
+    elif step == "real-extra":
+        from .games import score_extra
+
+        result = score_extra(sys.argv[2] if len(sys.argv) > 2 else "2026-11")
+        for name in ("sept_test", "later", "pooled"):
+            r = result[name]
+            print(f"  {name}: {r['n']} blunders from {r['games']} games")
+        for t in ("discoveredAttack", "skewer", "trappedPiece", "pin", "fork"):
+            m = result["pooled"]["themes"][t]
+            lo, hi = m["model"]["f1_90"]
+            print(f"  {t:18s} n={m['support']:4d}  model F1 {m['model']['f1']:.3f} ({lo:.2f}-{hi:.2f})  rules {m['rules']['f1']:.3f}")
     elif step == "real":
         from .games import score
 

@@ -57,10 +57,11 @@ uv run pytest
 | `rules` | scores the Python and TypeScript rules | 1 min |
 | `encode` | handcrafted features and bit-packed board planes | 20 min |
 | `lgbm` | LightGBM, one booster per theme | 35 min |
-| `cnn` | the CNN on the GPU (MPS) | 55 min |
+| `cnn` | the CNN on the GPU (MPS): 6 epochs of 507–542 s each in the logged run | 55 min |
 | `export` | int8 ONNX into `web/public/models/` | 2 min |
 | `web` | scores the model as the browser runs it | 20 min |
 | `fixtures`, `report`, `analysis` | parity fixtures, `results/metrics.md`, `results/analysis.json` | 5 min |
+| `dedup` | test puzzles whose position is also in train or val, and the scores without them | 1 min |
 | `games`, `blunders` | 10,000 real games; Stockfish finds the blunders | 3 h on 7 cores |
 | `real` | scores the real blunders and decides what ships | 3 min |
 | `siteline` | the test half again, with the line the site's shallower search gives | 6 min |
@@ -88,6 +89,13 @@ uv run pytest
 - **Split:** 80 / 10 / 10, **grouped by source game** (all puzzles from one game land in the same split) and
   **stratified by theme** (each game is stratified by the rarest theme among its puzzles). That gives 3,845,004 /
   480,626 / 480,620 puzzles, with every theme's share within 0.05 points across splits (`tests/test_dataset.py`).
+- **Duplicate positions** (`uv run tactics dedup`, `results/dedup.md`). Grouping by game keeps a game out of two splits,
+  but two games can reach the same position after the same mistake, like a common opening trap. 4,433 test puzzles
+  (0.9%) have a position that is also in train or val (same board, side to move, castling and en passant); 3,282 of
+  them are the same puzzle, solution and all. Scored without them, at the same thresholds, the shipped model's macro
+  F1 is 0.914 on the other 476,187 (0.91406, against 0.91434 on all 480,620); LightGBM goes from 0.800 to 0.799 and
+  the rules stay at 0.268. No theme moves by more than 0.002 (trapped piece, 0.790 to 0.789), so the split was kept and nothing was retrained. The
+  model does better on the seen positions (0.964), but they are too few to move the total.
 
 ## The approaches
 

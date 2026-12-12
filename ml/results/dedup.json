@@ -1,0 +1,1018 @@
+{
+ "test": 480620,
+ "test_position_in_train": 4138,
+ "test_position_in_val": 1311,
+ "test_position_in_train_or_val": 4433,
+ "test_same_puzzle_in_train": 3282,
+ "train_positions": 3823252,
+ "scores": {
+  "all": {
+   "n": 480620,
+   "cnn_int8": {
+    "macro_f1": 0.9143428730183469,
+    "macro_f1_rule_themes": 0.9575411424371613,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.995054222060892,
+      "recall": 1.0,
+      "f1": 0.9975209806909413,
+      "support": 87720,
+      "predicted": 88156
+     },
+     "mateIn2": {
+      "precision": 0.9893776700150099,
+      "recall": 0.9935712445246071,
+      "f1": 0.9914700229480167,
+      "support": 77620,
+      "predicted": 77949
+     },
+     "fork": {
+      "precision": 0.9658495220474869,
+      "recall": 0.944415968160164,
+      "f1": 0.9550125007622416,
+      "support": 66332,
+      "predicted": 64860
+     },
+     "pin": {
+      "precision": 0.9008607371441183,
+      "recall": 0.7761256464861576,
+      "f1": 0.833854262425691,
+      "support": 26296,
+      "predicted": 22655
+     },
+     "discoveredAttack": {
+      "precision": 0.9552200614124872,
+      "recall": 0.9055917195649537,
+      "f1": 0.929744089993981,
+      "support": 24733,
+      "predicted": 23448
+     },
+     "deflection": {
+      "precision": 0.9294416781438711,
+      "recall": 0.8678405381343357,
+      "f1": 0.897585430734602,
+      "support": 20218,
+      "predicted": 18878
+     },
+     "hangingPiece": {
+      "precision": 0.8150182235758151,
+      "recall": 0.9000385951370128,
+      "f1": 0.8554210553896139,
+      "support": 18137,
+      "predicted": 20029
+     },
+     "attraction": {
+      "precision": 0.9482141695400429,
+      "recall": 0.8954902924551487,
+      "f1": 0.9210983663538407,
+      "support": 16276,
+      "predicted": 15371
+     },
+     "backRankMate": {
+      "precision": 0.9864325618515563,
+      "recall": 0.9901366845241075,
+      "f1": 0.9882811523949925,
+      "support": 19973,
+      "predicted": 20048
+     },
+     "promotion": {
+      "precision": 0.9429101200351322,
+      "recall": 0.8720216606498195,
+      "f1": 0.9060814929432175,
+      "support": 11080,
+      "predicted": 10247
+     },
+     "skewer": {
+      "precision": 0.956079560795608,
+      "recall": 0.9198198978266516,
+      "f1": 0.9375992939099734,
+      "support": 11549,
+      "predicted": 11111
+     },
+     "trappedPiece": {
+      "precision": 0.7838807097017743,
+      "recall": 0.7971209213051823,
+      "f1": 0.7904453749524172,
+      "support": 5210,
+      "predicted": 5298
+     },
+     "capturingDefender": {
+      "precision": 0.8403839317454674,
+      "recall": 0.7478645998101866,
+      "f1": 0.7914295279544694,
+      "support": 3161,
+      "predicted": 2813
+     },
+     "doubleCheck": {
+      "precision": 0.9684826654660063,
+      "recall": 0.8917910447761194,
+      "f1": 0.9285560112238289,
+      "support": 2412,
+      "predicted": 2221
+     },
+     "smotheredMate": {
+      "precision": 0.9933194154488518,
+      "recall": 0.9887780548628429,
+      "f1": 0.9910435325973757,
+      "support": 2406,
+      "predicted": 2395
+     }
+    }
+   },
+   "lgbm": {
+    "macro_f1": 0.8001241538960017,
+    "macro_f1_rule_themes": 0.9013332491746582,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9950655096137485,
+      "recall": 1.0,
+      "f1": 0.9975266524520257,
+      "support": 87720,
+      "predicted": 88155
+     },
+     "mateIn2": {
+      "precision": 0.8222368839614972,
+      "recall": 0.8991110538521,
+      "f1": 0.8589573961365441,
+      "support": 77620,
+      "predicted": 84877
+     },
+     "fork": {
+      "precision": 0.9358408220072509,
+      "recall": 0.8210969064704818,
+      "f1": 0.8747219567818455,
+      "support": 66332,
+      "predicted": 58199
+     },
+     "pin": {
+      "precision": 0.9011315061604225,
+      "recall": 0.6814344386979008,
+      "f1": 0.7760334336631948,
+      "support": 26296,
+      "predicted": 19885
+     },
+     "discoveredAttack": {
+      "precision": 0.8344326884766922,
+      "recall": 0.7620992196660332,
+      "f1": 0.796627361480918,
+      "support": 24733,
+      "predicted": 22589
+     },
+     "deflection": {
+      "precision": 0.6030840624546817,
+      "recall": 0.6170738945494114,
+      "f1": 0.6099987776555433,
+      "support": 20218,
+      "predicted": 20687
+     },
+     "hangingPiece": {
+      "precision": 0.8564048497627833,
+      "recall": 0.8957379941555935,
+      "f1": 0.8756299350526855,
+      "support": 18137,
+      "predicted": 18970
+     },
+     "attraction": {
+      "precision": 0.8556514476614699,
+      "recall": 0.7553452936839519,
+      "f1": 0.8023756689727191,
+      "support": 16276,
+      "predicted": 14368
+     },
+     "backRankMate": {
+      "precision": 0.8970098014826609,
+      "recall": 0.9026686026135282,
+      "f1": 0.8998303054501897,
+      "support": 19973,
+      "predicted": 20099
+     },
+     "promotion": {
+      "precision": 0.7069603850425769,
+      "recall": 0.6893501805054152,
+      "f1": 0.6980442332297568,
+      "support": 11080,
+      "predicted": 10804
+     },
+     "skewer": {
+      "precision": 0.7485385911027445,
+      "recall": 0.6541691921378474,
+      "f1": 0.698179465853433,
+      "support": 11549,
+      "predicted": 10093
+     },
+     "trappedPiece": {
+      "precision": 0.695587413889406,
+      "recall": 0.7170825335892514,
+      "f1": 0.7061714393724601,
+      "support": 5210,
+      "predicted": 5371
+     },
+     "capturingDefender": {
+      "precision": 0.5721632915461267,
+      "recall": 0.5631129389433723,
+      "f1": 0.5676020408163265,
+      "support": 3161,
+      "predicted": 3111
+     },
+     "doubleCheck": {
+      "precision": 0.9405509908168197,
+      "recall": 0.806799336650083,
+      "f1": 0.8685561258647624,
+      "support": 2412,
+      "predicted": 2069
+     },
+     "smotheredMate": {
+      "precision": 0.9760906040268457,
+      "recall": 0.9671654197838736,
+      "f1": 0.97160751565762,
+      "support": 2406,
+      "predicted": 2384
+     }
+    }
+   },
+   "rules": {
+    "macro_f1": 0.2678347400471989,
+    "macro_f1_rule_themes": 0.8035042201415967,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9950655096137485,
+      "recall": 1.0,
+      "f1": 0.9975266524520257,
+      "support": 87720,
+      "predicted": 88155
+     },
+     "mateIn2": {
+      "precision": 0.9962777563855731,
+      "recall": 1.0,
+      "f1": 0.9981354079598791,
+      "support": 77620,
+      "predicted": 77910
+     },
+     "fork": {
+      "precision": 0.7668913242350129,
+      "recall": 0.6192637037930411,
+      "f1": 0.6852162308686768,
+      "support": 66332,
+      "predicted": 53563
+     },
+     "pin": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 26296,
+      "predicted": 0
+     },
+     "discoveredAttack": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 24733,
+      "predicted": 0
+     },
+     "deflection": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 20218,
+      "predicted": 0
+     },
+     "hangingPiece": {
+      "precision": 0.5197896749521989,
+      "recall": 0.5995478855378508,
+      "f1": 0.5568272012699387,
+      "support": 18137,
+      "predicted": 20920
+     },
+     "attraction": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 16276,
+      "predicted": 0
+     },
+     "backRankMate": {
+      "precision": 0.64374185136897,
+      "recall": 0.9888349271516548,
+      "f1": 0.7798156081574636,
+      "support": 19973,
+      "predicted": 30680
+     },
+     "promotion": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 11080,
+      "predicted": 0
+     },
+     "skewer": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 11549,
+      "predicted": 0
+     },
+     "trappedPiece": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 5210,
+      "predicted": 0
+     },
+     "capturingDefender": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 3161,
+      "predicted": 0
+     },
+     "doubleCheck": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2412,
+      "predicted": 0
+     },
+     "smotheredMate": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2406,
+      "predicted": 0
+     }
+    }
+   }
+  },
+  "unseen": {
+   "n": 476187,
+   "cnn_int8": {
+    "macro_f1": 0.9140559242478575,
+    "macro_f1_rule_themes": 0.95748536455093,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9950713063320022,
+      "recall": 1.0,
+      "f1": 0.997529565157719,
+      "support": 87218,
+      "predicted": 87650
+     },
+     "mateIn2": {
+      "precision": 0.9893437664894917,
+      "recall": 0.9935506384738665,
+      "f1": 0.9914427398708994,
+      "support": 77372,
+      "predicted": 77701
+     },
+     "fork": {
+      "precision": 0.9657132237932262,
+      "recall": 0.9442610539067232,
+      "f1": 0.9548666671770805,
+      "support": 66040,
+      "predicted": 64573
+     },
+     "pin": {
+      "precision": 0.9007569386038689,
+      "recall": 0.7758798185076448,
+      "f1": 0.8336679093776885,
+      "support": 26227,
+      "predicted": 22591
+     },
+     "discoveredAttack": {
+      "precision": 0.9550845643331193,
+      "recall": 0.9053494601834564,
+      "f1": 0.9295522263663452,
+      "support": 24638,
+      "predicted": 23355
+     },
+     "deflection": {
+      "precision": 0.9292525704544243,
+      "recall": 0.8673362836258763,
+      "f1": 0.8972275088730004,
+      "support": 20111,
+      "predicted": 18771
+     },
+     "hangingPiece": {
+      "precision": 0.8149389633780268,
+      "recall": 0.8998950334235678,
+      "f1": 0.8553125574312794,
+      "support": 18101,
+      "predicted": 19988
+     },
+     "attraction": {
+      "precision": 0.9480383837065083,
+      "recall": 0.8952105036059915,
+      "f1": 0.9208674148754042,
+      "support": 16223,
+      "predicted": 15319
+     },
+     "backRankMate": {
+      "precision": 0.9864257909971055,
+      "recall": 0.9901317437258929,
+      "f1": 0.9882752931176719,
+      "support": 19963,
+      "predicted": 20038
+     },
+     "promotion": {
+      "precision": 0.9424030772345379,
+      "recall": 0.8724580639115359,
+      "f1": 0.9060827250608272,
+      "support": 10671,
+      "predicted": 9879
+     },
+     "skewer": {
+      "precision": 0.9557232475679607,
+      "recall": 0.9190417905228186,
+      "f1": 0.9370236662655435,
+      "support": 11438,
+      "predicted": 10999
+     },
+     "trappedPiece": {
+      "precision": 0.7821612349914236,
+      "recall": 0.7951947297035459,
+      "f1": 0.7886241352805534,
+      "support": 5161,
+      "predicted": 5247
+     },
+     "capturingDefender": {
+      "precision": 0.8405017921146953,
+      "recall": 0.7470532016565785,
+      "f1": 0.7910271546635183,
+      "support": 3139,
+      "predicted": 2790
+     },
+     "doubleCheck": {
+      "precision": 0.9684115523465704,
+      "recall": 0.891566265060241,
+      "f1": 0.9284014709063378,
+      "support": 2407,
+      "predicted": 2216
+     },
+     "smotheredMate": {
+      "precision": 0.9932403886776511,
+      "recall": 0.988645920941968,
+      "f1": 0.9909378292939937,
+      "support": 2378,
+      "predicted": 2367
+     }
+    }
+   },
+   "lgbm": {
+    "macro_f1": 0.7991864730470563,
+    "macro_f1_rule_themes": 0.9011748934805865,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9950826592431175,
+      "recall": 1.0,
+      "f1": 0.997535269662086,
+      "support": 87218,
+      "predicted": 87649
+     },
+     "mateIn2": {
+      "precision": 0.8218180958795657,
+      "recall": 0.8988781471333299,
+      "f1": 0.8586225840900253,
+      "support": 77372,
+      "predicted": 84627
+     },
+     "fork": {
+      "precision": 0.9358799454297408,
+      "recall": 0.8206238643246517,
+      "f1": 0.874470539827507,
+      "support": 66040,
+      "predicted": 57907
+     },
+     "pin": {
+      "precision": 0.901024062957171,
+      "recall": 0.6810157471308194,
+      "f1": 0.7757220412595005,
+      "support": 26227,
+      "predicted": 19823
+     },
+     "discoveredAttack": {
+      "precision": 0.8344079327671305,
+      "recall": 0.761628378926861,
+      "f1": 0.7963587752243937,
+      "support": 24638,
+      "predicted": 22489
+     },
+     "deflection": {
+      "precision": 0.6025709694697375,
+      "recall": 0.6153348913529909,
+      "f1": 0.6088860460539264,
+      "support": 20111,
+      "predicted": 20537
+     },
+     "hangingPiece": {
+      "precision": 0.8562298632018169,
+      "recall": 0.8955858792331916,
+      "f1": 0.875465788194632,
+      "support": 18101,
+      "predicted": 18933
+     },
+     "attraction": {
+      "precision": 0.8552070964587554,
+      "recall": 0.7547309375577883,
+      "f1": 0.8018336607727571,
+      "support": 16223,
+      "predicted": 14317
+     },
+     "backRankMate": {
+      "precision": 0.8969585345213799,
+      "recall": 0.9026198467164254,
+      "f1": 0.8997802856286827,
+      "support": 19963,
+      "predicted": 20089
+     },
+     "promotion": {
+      "precision": 0.7022591233828924,
+      "recall": 0.6816605753912474,
+      "f1": 0.6918065528555803,
+      "support": 10671,
+      "predicted": 10358
+     },
+     "skewer": {
+      "precision": 0.7469686341316765,
+      "recall": 0.651687357929708,
+      "f1": 0.6960825512443386,
+      "support": 11438,
+      "predicted": 9979
+     },
+     "trappedPiece": {
+      "precision": 0.6953080836630865,
+      "recall": 0.7149777174966092,
+      "f1": 0.7050057317539167,
+      "support": 5161,
+      "predicted": 5307
+     },
+     "capturingDefender": {
+      "precision": 0.5724967490247074,
+      "recall": 0.5610066900286715,
+      "f1": 0.5666934835076428,
+      "support": 3139,
+      "predicted": 3076
+     },
+     "doubleCheck": {
+      "precision": 0.940406976744186,
+      "recall": 0.8063980058163689,
+      "f1": 0.8682621337508387,
+      "support": 2407,
+      "predicted": 2064
+     },
+     "smotheredMate": {
+      "precision": 0.9758064516129032,
+      "recall": 0.9667788057190917,
+      "f1": 0.9712716518800169,
+      "support": 2378,
+      "predicted": 2356
+     }
+    }
+   },
+   "rules": {
+    "macro_f1": 0.26782131228588385,
+    "macro_f1_rule_themes": 0.8034639368576515,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9950826592431175,
+      "recall": 1.0,
+      "f1": 0.997535269662086,
+      "support": 87218,
+      "predicted": 87649
+     },
+     "mateIn2": {
+      "precision": 0.9962658700522778,
+      "recall": 1.0,
+      "f1": 0.998129442573887,
+      "support": 77372,
+      "predicted": 77662
+     },
+     "fork": {
+      "precision": 0.7665398099023265,
+      "recall": 0.6191399152029073,
+      "f1": 0.685000125648135,
+      "support": 66040,
+      "predicted": 53341
+     },
+     "pin": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 26227,
+      "predicted": 0
+     },
+     "discoveredAttack": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 24638,
+      "predicted": 0
+     },
+     "deflection": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 20111,
+      "predicted": 0
+     },
+     "hangingPiece": {
+      "precision": 0.5198945349952061,
+      "recall": 0.5991381691619247,
+      "f1": 0.5567105567105567,
+      "support": 18101,
+      "predicted": 20860
+     },
+     "attraction": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 16223,
+      "predicted": 0
+     },
+     "backRankMate": {
+      "precision": 0.643919624217119,
+      "recall": 0.9888293342683966,
+      "f1": 0.7799442896935933,
+      "support": 19963,
+      "predicted": 30656
+     },
+     "promotion": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 10671,
+      "predicted": 0
+     },
+     "skewer": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 11438,
+      "predicted": 0
+     },
+     "trappedPiece": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 5161,
+      "predicted": 0
+     },
+     "capturingDefender": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 3139,
+      "predicted": 0
+     },
+     "doubleCheck": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2407,
+      "predicted": 0
+     },
+     "smotheredMate": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 2378,
+      "predicted": 0
+     }
+    }
+   }
+  },
+  "seen": {
+   "n": 4433,
+   "cnn_int8": {
+    "macro_f1": 0.9635409297950107,
+    "macro_f1_rule_themes": 0.9786065690210769,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9920948616600791,
+      "recall": 1.0,
+      "f1": 0.996031746031746,
+      "support": 502,
+      "predicted": 506
+     },
+     "mateIn2": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 248,
+      "predicted": 248
+     },
+     "fork": {
+      "precision": 0.9965156794425087,
+      "recall": 0.9794520547945206,
+      "f1": 0.9879101899827288,
+      "support": 292,
+      "predicted": 287
+     },
+     "pin": {
+      "precision": 0.9375,
+      "recall": 0.8695652173913043,
+      "f1": 0.9022556390977444,
+      "support": 69,
+      "predicted": 64
+     },
+     "discoveredAttack": {
+      "precision": 0.989247311827957,
+      "recall": 0.968421052631579,
+      "f1": 0.9787234042553192,
+      "support": 95,
+      "predicted": 93
+     },
+     "deflection": {
+      "precision": 0.9626168224299065,
+      "recall": 0.9626168224299065,
+      "f1": 0.9626168224299065,
+      "support": 107,
+      "predicted": 107
+     },
+     "hangingPiece": {
+      "precision": 0.8536585365853658,
+      "recall": 0.9722222222222222,
+      "f1": 0.9090909090909091,
+      "support": 36,
+      "predicted": 41
+     },
+     "attraction": {
+      "precision": 1.0,
+      "recall": 0.9811320754716981,
+      "f1": 0.9904761904761905,
+      "support": 53,
+      "predicted": 52
+     },
+     "backRankMate": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 10,
+      "predicted": 10
+     },
+     "promotion": {
+      "precision": 0.9565217391304348,
+      "recall": 0.8606356968215159,
+      "f1": 0.906048906048906,
+      "support": 409,
+      "predicted": 368
+     },
+     "skewer": {
+      "precision": 0.9910714285714286,
+      "recall": 1.0,
+      "f1": 0.9955156950672646,
+      "support": 111,
+      "predicted": 112
+     },
+     "trappedPiece": {
+      "precision": 0.9607843137254902,
+      "recall": 1.0,
+      "f1": 0.98,
+      "support": 49,
+      "predicted": 51
+     },
+     "capturingDefender": {
+      "precision": 0.8260869565217391,
+      "recall": 0.8636363636363636,
+      "f1": 0.8444444444444444,
+      "support": 22,
+      "predicted": 23
+     },
+     "doubleCheck": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 5,
+      "predicted": 5
+     },
+     "smotheredMate": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 28,
+      "predicted": 28
+     }
+    }
+   },
+   "lgbm": {
+    "macro_f1": 0.9050347054874123,
+    "macro_f1_rule_themes": 0.9701779066690769,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9920948616600791,
+      "recall": 1.0,
+      "f1": 0.996031746031746,
+      "support": 502,
+      "predicted": 506
+     },
+     "mateIn2": {
+      "precision": 0.964,
+      "recall": 0.9717741935483871,
+      "f1": 0.9678714859437753,
+      "support": 248,
+      "predicted": 250
+     },
+     "fork": {
+      "precision": 0.928082191780822,
+      "recall": 0.928082191780822,
+      "f1": 0.928082191780822,
+      "support": 292,
+      "predicted": 292
+     },
+     "pin": {
+      "precision": 0.9354838709677419,
+      "recall": 0.8405797101449275,
+      "f1": 0.8854961832061068,
+      "support": 69,
+      "predicted": 62
+     },
+     "discoveredAttack": {
+      "precision": 0.84,
+      "recall": 0.8842105263157894,
+      "f1": 0.8615384615384616,
+      "support": 95,
+      "predicted": 100
+     },
+     "deflection": {
+      "precision": 0.6733333333333333,
+      "recall": 0.9439252336448598,
+      "f1": 0.7859922178988327,
+      "support": 107,
+      "predicted": 150
+     },
+     "hangingPiece": {
+      "precision": 0.9459459459459459,
+      "recall": 0.9722222222222222,
+      "f1": 0.9589041095890412,
+      "support": 36,
+      "predicted": 37
+     },
+     "attraction": {
+      "precision": 0.9803921568627451,
+      "recall": 0.9433962264150944,
+      "f1": 0.9615384615384616,
+      "support": 53,
+      "predicted": 51
+     },
+     "backRankMate": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 10,
+      "predicted": 10
+     },
+     "promotion": {
+      "precision": 0.8161434977578476,
+      "recall": 0.8899755501222494,
+      "f1": 0.8514619883040936,
+      "support": 409,
+      "predicted": 446
+     },
+     "skewer": {
+      "precision": 0.8859649122807017,
+      "recall": 0.9099099099099099,
+      "f1": 0.8977777777777779,
+      "support": 111,
+      "predicted": 114
+     },
+     "trappedPiece": {
+      "precision": 0.71875,
+      "recall": 0.9387755102040817,
+      "f1": 0.8141592920353982,
+      "support": 49,
+      "predicted": 64
+     },
+     "capturingDefender": {
+      "precision": 0.5428571428571428,
+      "recall": 0.8636363636363636,
+      "f1": 0.6666666666666666,
+      "support": 22,
+      "predicted": 35
+     },
+     "doubleCheck": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 5,
+      "predicted": 5
+     },
+     "smotheredMate": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 28,
+      "predicted": 28
+     }
+    }
+   },
+   "rules": {
+    "macro_f1": 0.2615894844751563,
+    "macro_f1_rule_themes": 0.7847684534254689,
+    "themes": {
+     "mateIn1": {
+      "precision": 0.9920948616600791,
+      "recall": 1.0,
+      "f1": 0.996031746031746,
+      "support": 502,
+      "predicted": 506
+     },
+     "mateIn2": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 248,
+      "predicted": 248
+     },
+     "fork": {
+      "precision": 0.8513513513513513,
+      "recall": 0.6472602739726028,
+      "f1": 0.7354085603112841,
+      "support": 292,
+      "predicted": 222
+     },
+     "pin": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 69,
+      "predicted": 0
+     },
+     "discoveredAttack": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 95,
+      "predicted": 0
+     },
+     "deflection": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 107,
+      "predicted": 0
+     },
+     "hangingPiece": {
+      "precision": 0.48333333333333334,
+      "recall": 0.8055555555555556,
+      "f1": 0.6041666666666667,
+      "support": 36,
+      "predicted": 60
+     },
+     "attraction": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 53,
+      "predicted": 0
+     },
+     "backRankMate": {
+      "precision": 0.4166666666666667,
+      "recall": 1.0,
+      "f1": 0.5882352941176471,
+      "support": 10,
+      "predicted": 24
+     },
+     "promotion": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 409,
+      "predicted": 0
+     },
+     "skewer": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 111,
+      "predicted": 0
+     },
+     "trappedPiece": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 49,
+      "predicted": 0
+     },
+     "capturingDefender": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 22,
+      "predicted": 0
+     },
+     "doubleCheck": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 5,
+      "predicted": 0
+     },
+     "smotheredMate": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 28,
+      "predicted": 0
+     }
+    }
+   }
+  }
+ }
+}

@@ -96,16 +96,20 @@ def _wanted(headers: dict[str, str], exclude: set[str]) -> bool:
     )
 
 
-def fetch_games(n: int = N_GAMES) -> Path:
+def month_url(month: str) -> str:
+    return f"https://database.lichess.org/standard/lichess_db_standard_rated_{month}.pgn.zst"
+
+
+def fetch_games(n: int = N_GAMES, url: str = GAMES_URL, folder: Path = OUT) -> Path:
     """Stream the month's file from the start and keep the first `n` games that pass the filters."""
-    OUT.mkdir(parents=True, exist_ok=True)
-    out = OUT / "games.pgn"
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / "games.pgn"
     exclude = puzzle_games()
     kept: list[str] = []
     seen = 0
     buffer = ""
     decompressor = zstandard.ZstdDecompressor().decompressobj(read_across_frames=True)  # the file has many frames
-    with httpx.stream("GET", GAMES_URL, timeout=60, follow_redirects=True) as response:
+    with httpx.stream("GET", url, timeout=60, follow_redirects=True) as response:
         response.raise_for_status()
         for chunk in response.iter_bytes(1 << 20):
             buffer += decompressor.decompress(chunk).decode("utf-8", errors="ignore")
@@ -185,12 +189,12 @@ def _game_id(text: str) -> str:
     return dict(HEADER.findall(text))["Site"].rsplit("/", 1)[-1]
 
 
-def find_blunders(workers: int = max(1, (os.cpu_count() or 2) - 3)) -> Path:
+def find_blunders(workers: int = max(1, (os.cpu_count() or 2) - 3), folder: Path = OUT) -> Path:
     """Scan every game once. Results are cached per game in scanned.jsonl, so an interrupted run resumes and a
     larger sample only scans the new games."""
-    games = (OUT / "games.pgn").read_text().split("\n\n[Event ")
+    games = (folder / "games.pgn").read_text().split("\n\n[Event ")
     games = [g if g.startswith("[Event ") else "[Event " + g for g in games]
-    cache = OUT / "scanned.jsonl"
+    cache = folder / "scanned.jsonl"
     done = {}
     if cache.exists():
         for line in cache.open():
@@ -206,7 +210,7 @@ def find_blunders(workers: int = max(1, (os.cpu_count() or 2) - 3)) -> Path:
             if i % 250 == 0:
                 print(f"  scanned {i} / {len(todo)}", flush=True)
     cook = tagger()
-    out = OUT / "blunders.jsonl"
+    out = folder / "blunders.jsonl"
     found = [ex for g in games for ex in done[_game_id(g)]]
     with out.open("w") as f:
         for ex in found:
@@ -357,6 +361,76 @@ def _table(result: dict) -> None:
     RESULTS.mkdir(exist_ok=True)
     (RESULTS / "games.md").write_text("\n".join(lines) + "\n")
     (RESULTS / "games.json").write_text(json.dumps(result, indent=1))
+
+
+def score_extra(month: str = "2026-11") -> dict:
+    """Report only: the shipped model on a later month's blunders, alone and pooled with the September test half.
+    Nothing is decided here; the site's trusted themes are read from tactics.json as they ship, not rewritten."""
+    from .export import WEB_MODELS, run
+    from .metrics import from_sets, labels
+    from .planes import encode, model_line
+    from .report import RESULTS
+    from .rules import predict
+
+    sept = [json.loads(line) for line in (OUT / "blunders.jsonl").open()]
+    sept = [ex for ex in sept if half(ex["game"]) == "test"]
+    later = [json.loads(line) for line in (DATA / f"games-{month}" / "blunders.jsonl").open()]
+    examples = sept + later
+    y = labels(examples)
+    with Pool() as pool:
+        rule = from_sets(pool.map(predict, examples, chunksize=200))
+    meta = json.loads((WEB_MODELS / "tactics.json").read_text())
+
+    def planes_of(ex: dict) -> np.ndarray:
+        board = chess.Board(ex["fen"])
+        return encode(board, model_line(board, [chess.Move.from_uci(u) for u in ex["line"]]))
+
+    planes = np.stack([planes_of(ex) for ex in examples])
+    model = (run(WEB_MODELS / "tactics.onnx", planes) >= np.array(meta["thresholds"])).astype(np.uint8)
+    trusted = set(meta["trusted"])
+    site = _site(rule, model, trusted)
+    shown = {"mateIn1", "mateIn2", "fork", "hangingPiece"} | (trusted & (set(NAMED) | {"backRankMate"}))
+    games = np.array([ex["game"] for ex in examples])
+    is_sept = np.arange(len(examples)) < len(sept)
+
+    def evaluate(mask: np.ndarray) -> dict:
+        return _evaluate(y[mask], {"rules": rule[mask], "model": model[mask], "site": site[mask]}, games[mask], shown)
+
+    result = {"month": month, "trusted": sorted(trusted), "sept_test": evaluate(is_sept), "later": evaluate(~is_sept),
+              "pooled": evaluate(np.ones(len(examples), bool))}
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / "games-extra.json").write_text(json.dumps(result, indent=1))
+
+    def cell(m: dict) -> str:
+        low, high = m["f1_90"]
+        return f"{m['f1']:.2f} ({low:.2f}–{high:.2f})"
+
+    p, s, l = result["pooled"], result["sept_test"], result["later"]
+    lines = [
+        f"# Real beginner blunders: the September test half plus {month}",
+        "",
+        (f"Lichess rapid games between players rated {MAX_ELO} or less. September test half: {s['n']:,} blunders from "
+         f"{s['games']:,} games. {month}: {l['n']:,} blunders from {l['games']:,} games, all played after the puzzle "
+         f"database was downloaded (2026-10-24), so none can be a training puzzle. Pooled: {p['n']:,} blunders from "
+         f"{p['games']:,} games. Report only: what the site names was decided on the September val half."),
+        "",
+        "F1 with a 90% interval (whole games resampled).",
+        "",
+        "| Theme | Blunders: Sept / later / pooled | Rules F1 (pooled) | Model F1, Sept test | Model F1, later | "
+        "Model F1, pooled; P, R | Site F1 (pooled) |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for t in THEMES:
+        m = p["themes"][t]
+        if not m["support"]:
+            continue
+        site = cell(m["site"]) if m["site_shows"] else "not shown"
+        lines.append(
+            f"| {t} | {s['themes'][t]['support']} / {l['themes'][t]['support']} / {m['support']} | {cell(m['rules'])} | "
+            f"{cell(s['themes'][t]['model'])} | {cell(l['themes'][t]['model'])} | "
+            f"{cell(m['model'])}; P {m['model']['precision']:.2f}, R {m['model']['recall']:.2f} | {site} |")
+    (RESULTS / "games-extra.md").write_text("\n".join(lines) + "\n")
+    return result
 
 
 SITE_NODES = 400_000  # what the site searches each position with (web/src/analysis/review.ts, NODES)
