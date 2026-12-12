@@ -1,0 +1,10 @@
+{
+  // Type-checks the unit tests (src/**/*.test.ts), which tsconfig.json leaves out of the app's build:
+  //   npx tsc -p tsconfig.test.json
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.test.ts"],
+  "exclude": []
+}
