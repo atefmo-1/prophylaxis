@@ -6,7 +6,7 @@ import { Mark } from "./components/Mark";
 import { ComparePill, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
 import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
-import { MAKER, REPO, timeLeft } from "./lib/format";
+import { MAKER, REPO, STORE, timeLeft } from "./lib/format";
 import { useTheme, type ThemeChoice } from "./lib/theme";
 import { ComparisonProvider, useCurrentComparison } from "./library/Comparison";
 import { LibraryProvider, useLibrary, useLibraryStatus } from "./library/Library";
@@ -114,6 +114,10 @@ function PlayerMenu({ player }: { player: string }) {
         <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer" onClick={close}>
           Send feedback
           <span className="me-note">An idea, a wrong explanation, a bug: on GitHub.</span>
+        </a>
+        <a href={STORE} target="_blank" rel="noreferrer" onClick={close}>
+          Chrome extension
+          <span className="me-note">Reviews each chess.com game the moment it ends, beside the board.</span>
         </a>
         {canChooseCounting() && <CountingSwitch />}
         <a href={`${import.meta.env.BASE_URL}privacy.html`} onClick={close}>

@@ -1,10 +1,10 @@
 // The first screen: one question, your username on chess.com or Lichess. Everything after it runs in this browser.
 import { Segmented } from "../components/Segmented";
 import { Move as Figurine, Notation } from "../components/Notation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Board, type Arrow } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
-import { CLASS_META, MAKER, moveLabel, REPO } from "../lib/format";
+import { CLASS_META, MAKER, moveLabel, REPO, STORE } from "../lib/format";
 import { uciOfSan } from "../lib/rules";
 import type { MoveClass } from "../types";
 import { helloExtension } from "../library/bridge";
@@ -27,10 +27,22 @@ const RIVAL_HABIT = TAG_INFO[DEMO.rival.tag].title;
 const RIVAL_TIP = AGAINST[DEMO.rival.tag];
 const cls = (i: number) => DEMO.moves[i].cls as MoveClass;
 
+/** "?u=name" (and "&site=lichess") fills in the form, so a link can say "your games, one click away". It never
+ * starts a review by itself: that waits for the visitor's click. */
+function linked(): { name: string; site: Site } | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const name = (params.get("u") ?? "").trim().slice(0, 50);
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) return null;
+  return { name, site: params.get("site") === "lichess" ? "lichess" : "chesscom" };
+}
+
 export function Start() {
   const { start, startSample } = useLibrary();
-  const [name, setName] = useState("");
-  const [site, setSite] = useState<Site>("chesscom");
+  const [link] = useState(linked);
+  const [name, setName] = useState(link?.name ?? "");
+  const [site, setSite] = useState<Site>(link?.site ?? "chesscom");
+  const goButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The Chrome extension, when installed, already knows the player: offer to continue as them.
@@ -39,6 +51,10 @@ export function Start() {
   useEffect(() => {
     helloExtension(null).then((hello) => setKnown(hello?.username ?? null));
   }, []);
+
+  useEffect(() => {
+    if (link) goButton.current?.focus();
+  }, [link]);
 
   const go = async (username: string, on: Site) => {
     setBusy(true);
@@ -99,7 +115,7 @@ export function Start() {
                 aria-invalid={!!error}
                 aria-describedby={error ? "username-error" : undefined}
               />
-              <button type="submit" className="start-go" disabled={busy || !name.trim()}>
+              <button ref={goButton} type="submit" className="start-go" disabled={busy || !name.trim()}>
                 {busy ? "Finding your games…" : "Review my games"}
               </button>
             </div>
@@ -108,12 +124,18 @@ export function Start() {
                 {error}
               </p>
             )}
+            <p className="start-hint">Your latest game is reviewed first. The rest follow while you read.</p>
           </form>
           <p className="start-sample">
             <button type="button" onClick={startSample}>
               Try it with a sample player
             </button>
           </p>
+          {!known && (
+            <p className="start-ext">
+              Play on chess.com? <a href={STORE}>Get the Chrome extension</a>: it reviews each game the moment it ends.
+            </p>
+          )}
         </div>
         <Replay />
       </section>
