@@ -2,6 +2,17 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 12, 2026
+
+- **The Chrome extension is on the Chrome Web Store:** install it from
+  [its listing](https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom), linked from
+  the landing page and the player menu, instead of loading it by hand.
+- **A link that fills in your username:** `?u=yourname` (add `&site=lichess` for Lichess) opens the landing page
+  with the name already typed. It never starts a review until you click.
+- **Two more anonymous counts:** that a player was added (only whether on chess.com or Lichess) and that the website
+  reviewed a game. Never a username or a game; the same opt-out turns them off, and the extension counts nothing.
+  [What is counted](https://atefmo-1.github.io/prophylaxis/privacy.html).
+
 ## December 11, 2026
 
 - **The better line, drawn on the board:** on a mistake, the board now shows how the better move goes on as

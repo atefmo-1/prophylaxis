@@ -17,7 +17,7 @@ A free chess coach for anyone who plays on chess.com or Lichess. It covers what 
 - **Compare:** you against any player on your site. Their last 30 rated games in your time control are reviewed in your browser like yours, then shown side by side with yours, with tips for beating them drawn from their numbers (their costliest habits, where and when they go wrong, how they convert, their openings), each with its evidence.
 - **How hard was it, at your rating?** On each mistake, how many players at your rating find the better move, whether your move is a common mistake at your level, and how many players at your opponent's rating would have found the punishing answer. From Maia-3, a model of how people play at each rating, checked against real chess.com games.
 - **Honest numbers:** with a few dozen games, rates are shown with a 90% interval, not as falsely exact percentages, and Compare gives either side the edge only when the gap is clear.
-- **Private:** everything runs in your browser. Your games, your username and your analysis stay there; there is no server. The only thing sent anywhere is an anonymous count of which pages are opened (GoatCounter: no cookies, no username, no games), and "Stop counting my visits" in the player menu, Do Not Track or Global Privacy Control turn it off.
+- **Private:** everything runs in your browser. Your games, your username and your analysis stay there; there is no server. The only things sent anywhere are anonymous counts (GoatCounter: no cookies, never a username or a game): which pages are opened, roughly how long since a last visit, that a player was added on chess.com or Lichess, and that the site reviewed a game. "Stop counting my visits" in the player menu, Do Not Track or Global Privacy Control turn them off, and the Chrome extension counts nothing. [What is counted](https://atefmo-1.github.io/prophylaxis/privacy.html).
 
 Only finished games are analysed. It never helps during a live game (chess.com Fair Play policy).
 
@@ -135,7 +135,8 @@ Stockfish is GPLv3; its licence ships with the site and the extension in `engine
 
 ```bash
 uv run pytest                                      # grading (incl. Brilliant and Book), openings, intervals, tactic rules
-(cd ml && uv run pytest)                           # tactic classifier: data, features, encoder parity with TypeScript
+(cd ml && uv run pytest)                           # tactic classifier: data, features, duplicate positions, encoder parity with TypeScript
+npm --prefix web test                              # 69 unit tests (Vitest): grading, habit statistics, the practice scheduler
 npm --prefix web run typecheck
 node web/scripts/check-grading.ts                            # Brilliant and Book in TypeScript give Python's answers
 node web/scripts/check-maia.ts tests/fixtures/maia.json      # Maia's encoding matches the authors' code; the shipped model matches PyTorch
