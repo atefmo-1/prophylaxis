@@ -12,7 +12,7 @@ import { useLibraryStatus } from "./Library";
 import { reviewGame } from "./reviewer";
 import { remember } from "./compared";
 import { loadGames, saveGame } from "./store";
-import { countEvent } from "../lib/analytics";
+import { countEvent, countGameReviewed } from "../lib/analytics";
 
 /** Games compared on each side: enough for the ranges to separate real differences, about 2–3 minutes on a laptop. */
 export const COMPARE_GAMES = 30;
@@ -151,6 +151,8 @@ export function useComparison(name: string | null, timeClass: string | null, sam
         }
         await saveGame(player.toLowerCase(), entry);
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);
+        // The sample rival's games ship already reviewed; reviewing one here (a dev server without them) isn't a use.
+        if (player !== SAMPLE_RIVAL) countGameReviewed("compare");
       } catch {
         // A game that can't be read is left out.
       } finally {
