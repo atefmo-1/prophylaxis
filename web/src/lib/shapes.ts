@@ -6,7 +6,7 @@ import type { Position } from "chessops/chess";
 import { makeSquare } from "chessops/util";
 import type { Role, Square } from "chessops/types";
 import type { Arrow } from "../components/Board";
-import { playUci, position } from "./rules";
+import { playUci, position, uciOfSan } from "./rules";
 
 const VALUE: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
 const SLIDERS: Role[] = ["bishop", "rook", "queen"];
@@ -59,3 +59,35 @@ export function tacticArrows(fen: string, uci: string, brush: "best" | "threat")
 const dist = (a: Square, b: Square) => Math.max(Math.abs((a & 7) - (b & 7)), Math.abs((a >> 3) - (b >> 3)));
 /** `s` lies on the far side of `victim`, as seen from `from`. */
 const between = (from: Square, victim: Square, s: Square) => dist(from, s) === dist(from, victim) + dist(victim, s);
+
+/** The start of a line as numbered arrows, all drawn on the position it starts from: 1 the move, 2 the reply, 3 the
+ *  move after. The first side's moves in the best move's green, the other side's in blue. Each arrow starts from a
+ *  different square (move 3 may start where move 1 lands, which reads as one piece moving on), so the numbers, drawn
+ *  on the starting squares, never sit on top of each other. */
+export function lineArrows(fen: string, sans: string[], plies = 3): Arrow[] {
+  const arrows: Arrow[] = [];
+  let at = fen;
+  for (const [i, san] of sans.slice(0, plies).entries()) {
+    let uci = uciOfSan(at, san);
+    const next = uci && playUci(at, uci);
+    if (!uci || !next) break;
+    // chessops writes castling as the king taking its own rook: draw the king's two-square move instead.
+    if (/^O-O/.test(san)) uci = uci.slice(0, 2) + (uci[2] === "h" ? "g" : uci[2] === "a" ? "c" : uci[2]) + uci[3];
+    arrows.push({ uci, brush: i % 2 === 0 ? "best" : "reply", label: String(i + 1) });
+    at = next;
+  }
+  return arrows;
+}
+
+// Missed tactics whose point is what the move attacks: keep those thin target arrows under the numbered line.
+const TARGET_TAGS = new Set(["missed_fork", "missed_pin", "missed_skewer", "missed_discovered_attack", "missed_trapped_piece"]);
+
+/** What the board draws for a better move: the start of its line as numbered arrows (your move, their reply, your
+ *  next move), plus what the move attacks when the missed tactic is about that; or, when the engine saved only the
+ *  one move, that move and what it attacks. `sans` are the moves the numbered arrows show, for the caption. */
+export function betterLine(fen: string, best: string | null, line: string[], tags: { tag: string }[] = []): { arrows: Arrow[]; sans: string[] } {
+  const numbered = line.length >= 2 ? lineArrows(fen, line) : [];
+  if (numbered.length < 2) return { arrows: best ? tacticArrows(fen, best, "best") : [], sans: [] };
+  const targets = best && tags.some((t) => TARGET_TAGS.has(t.tag)) ? tacticArrows(fen, best, "best").slice(1) : [];
+  return { arrows: [...targets, ...numbered], sans: line.slice(0, numbered.length) };
+}

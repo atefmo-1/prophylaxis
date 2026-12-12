@@ -4,10 +4,11 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 11, 2026
 
-- **Play the better line on the board:** on a mistake in Moves, "Play the better line" plays the engine's line from
-  the position before it, one move at a time, and "Play what it allowed" plays out the answer your move let in. On
-  your opponent's mistakes, "Play how to punish it" does the same for your best answer. Key moments get the better
-  line once you've found or seen the answer. Arrow keys step through the line, Escape (or "Back to the game") returns.
+- **The better line, drawn on the board:** on a mistake, the board now shows how the better move goes on as
+  numbered arrows, each number on the piece that moves: 1 your better move, 2 their reply, 3 your next move. Your
+  moves are green, theirs blue, and a line under the note names them ("On the board: 1 Nxc4, your better move; …").
+  When the move you missed was a fork, pin, skewer or discovered attack, the thin arrows to what it attacks stay too.
+  It shows in Moves, in Key moments once the answer is shown, and in Practice after each answer.
 
 ## December 4, 2026
 

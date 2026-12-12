@@ -14,7 +14,9 @@ import { ClassIcon } from "./ClassIcon";
 
 export interface Arrow {
   uci: string;
-  brush: "best" | "played" | "threat" | "bestTarget" | "threatTarget";
+  brush: "best" | "played" | "threat" | "bestTarget" | "threatTarget" | "reply";
+  /** A number in a circle on the arrow's starting square: its place in a line of moves. */
+  label?: string;
 }
 
 export interface Movable {
@@ -45,9 +47,17 @@ const BRUSHES = {
   // What a move attacks: thinner and fainter than the move itself.
   bestTarget: { key: "bestTarget", color: "#629924", opacity: 0.5, lineWidth: 6 },
   threatTarget: { key: "threatTarget", color: "#d43b32", opacity: 0.5, lineWidth: 6 },
+  // The other side's move in a line of numbered arrows.
+  reply: { key: "reply", color: "#3b78c7", opacity: 0.75, lineWidth: 9 },
 };
 
 const NO_ARROWS: Arrow[] = [];
+
+// A numbered circle in the top-left corner of a square, over the piece that makes the move. chessground draws a custom
+// SVG in a box over the square, 100 units a side.
+const badgeSvg = (text: string, color: string) =>
+  `<circle cx="24" cy="24" r="17" fill="${color}" stroke="#fff" stroke-width="3"/>` +
+  `<text x="24" y="25" text-anchor="middle" dominant-baseline="central" fill="#fff" font-size="22" font-weight="700" font-family="system-ui, sans-serif">${text}</text>`;
 
 function config(p: { fen: string; orientation: "white" | "black"; lastMove?: string | null; check: boolean; movable?: Movable | null }) {
   const sideToMove = p.fen.split(" ")[1] === "b" ? "black" : "white";
@@ -69,7 +79,7 @@ function config(p: { fen: string; orientation: "white" | "black"; lastMove?: str
 const shapesFor = (arrows: Arrow[]): DrawShape[] =>
   arrows.map((arrow) => {
     const [orig, dest] = squares(arrow.uci);
-    return { orig, dest, brush: arrow.brush };
+    return arrow.label ? { orig, dest, brush: arrow.brush, customSvg: { html: badgeSvg(arrow.label, BRUSHES[arrow.brush].color), center: "orig" as const } } : { orig, dest, brush: arrow.brush };
   });
 
 /** A typed move ("Nf3", "exd5", "e2e4") as its from and to squares, or null when it isn't legal here. */

@@ -218,6 +218,7 @@ interface MoveRow {
   time_spent: number | null;
   best_san: string | null;
   best_uci: string | null;
+  best_line: string[];
   reply_line: string[];
   tags: MoveTag[];
   decided: boolean;
@@ -287,6 +288,7 @@ function rowsOf(stored: StoredGame[]): { games: GameRow[]; moves: MoveRow[] } {
         time_spent: m.time_spent,
         best_san: m.best,
         best_uci: m.best_uci,
+        best_line: m.best_line ?? [],
         reply_line: m.reply_line,
         tags: m.tags,
         decided: m.decided,
@@ -670,6 +672,7 @@ export function practicePositions(stored: StoredGame[]): PracticePosition[] {
         uci: m.uci,
         best: m.best_san,
         best_uci: m.best_uci,
+        best_line: m.best_line,
         class: m.move_class,
         before: Math.round(m.win_before * 10) / 10,
         after: Math.round(m.win_after * 10) / 10,

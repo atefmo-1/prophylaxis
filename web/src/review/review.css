@@ -1038,69 +1038,8 @@
   .rv--review .panel-tabs button { padding: 4px 0; font-size: 14px; }
 }
 
-/* ---------- A line played out on the board ---------- */
-/* The better line (or what a move allowed), stepped through on the board, the move shown marked like the scoresheet's. */
-
-.line {
-  display: grid;
-  gap: 8px;
-  margin-top: 4px;
-  padding: 10px 12px 12px;
-  border-radius: 8px;
-  background: var(--c-panel-2);
-}
-
-.coach .line-title {
-  margin: 0;
-  color: var(--c-ink);
+/* What the numbered arrows on the board are. */
+.coach .line-key {
+  color: var(--c-ink-3);
   font-size: 14px;
-  font-weight: 600;
 }
-
-.line-moves {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin: 0 -4px;
-  padding: 0;
-  list-style: none;
-}
-
-.line-move {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--c-ink-2);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.line-move:hover { background: var(--c-panel); }
-.line-move[aria-current="true"] { background: var(--c-current); color: var(--c-current-ink); }
-.line-num { color: var(--c-ink-3); font-weight: 500; }
-.line-move[aria-current="true"] .line-num { color: inherit; opacity: 0.7; }
-
-.line-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: -4px;
-}
-
-.rv .line-close { min-height: 32px; margin-right: -8px; padding: 0 8px; font-size: 14px; }
-
-.line-body {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.line-body .line-moves { flex: 1; min-width: 0; margin: 0 -4px 0 4px; }
-.rv .line-step { flex: none; width: 34px; min-height: 34px; }

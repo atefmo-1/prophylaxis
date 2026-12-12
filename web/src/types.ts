@@ -77,6 +77,8 @@ export interface PracticePosition {
   uci: string;
   best: string | null;
   best_uci: string | null;
+  /** The engine's line from the best move on, in SAN (Move.best_line). */
+  best_line: string[];
   class: MoveClass;
   before: number;
   after: number;

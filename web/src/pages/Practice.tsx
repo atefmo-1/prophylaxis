@@ -11,7 +11,8 @@ import { findableLine, HARD, tagSentence } from "../lib/explain";
 import { CLASS_META, day, moveLabel } from "../lib/format";
 import { gradeOf, loadPractice, recordAttempt } from "../lib/practice";
 import { hasPuzzles } from "../lib/puzzles";
-import { tacticArrows } from "../lib/shapes";
+import { betterLine, tacticArrows } from "../lib/shapes";
+import { LineKey } from "../components/LineKey";
 import { dragToUci, legalDests, pieceAt, sanOf } from "../lib/rules";
 import { href } from "../router";
 import { EvalBar } from "../review/parts";
@@ -198,6 +199,13 @@ function Session({
   const trying = attempt.status === "trying";
   const movable: Movable | null = trying ? { color: p.color, dests: legalDests(p.fen), onMove } : null;
   const shown = attempt.status === "found" ? attempt.found : p.best_uci;
+  // The engine's move gets its line as numbered arrows, as in the review; another move that works, just its arrow.
+  const drawn =
+    trying || !shown
+      ? { arrows: [], sans: [] }
+      : shown === p.best_uci
+        ? betterLine(p.fen, p.best_uci, p.best_line ?? [], p.tags)
+        : { arrows: tacticArrows(p.fen, shown, "best"), sans: [] };
   const lastTry = attempt.tries[attempt.tries.length - 1];
   const asMove = { best: p.best } as Move;
   const why = p.tags.map((t) => tagSentence(t, asMove)).find(Boolean);
@@ -222,7 +230,7 @@ function Session({
             fen={p.fen}
             orientation={p.color}
             movable={movable}
-            arrows={!trying && shown ? tacticArrows(p.fen, shown, "best") : []}
+            arrows={drawn.arrows}
             label={trying ? `Find a better move for ${p.color}` : "Solution"}
           />
         </div>
@@ -275,6 +283,7 @@ function Session({
                         : `Good move. ${sanOf(p.fen, attempt.found)} works; the engine's choice was ${p.best}.`
                       : `The answer was ${p.best}.`}
                   </p>
+                  <LineKey sans={drawn.sans} />
                   {p.findable !== null && <p>{findableLine(p.findable)}</p>}
                   <h2 className="coach-verdict">
                     <ClassIcon cls={p.class} size={20} />
