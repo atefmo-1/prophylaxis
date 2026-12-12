@@ -137,7 +137,7 @@ Yes, GPL-3.0: https://github.com/atefmo-1/prophylaxis
 
 - Site: https://atefmo-1.github.io/prophylaxis/
 - Demo, a made-up sample player: https://atefmo-1.github.io/prophylaxis/?demo
-- Your own games directly: `https://atefmo-1.github.io/prophylaxis/?u=<username>`. Check this works on the live site before posting; the main session is adding it.
+- Your own games directly: `https://atefmo-1.github.io/prophylaxis/?u=<username>` fills in the username for chess.com; add `&site=lichess` for Lichess. Check both on the live site before posting.
 - Chrome extension: https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom
 - Source: https://github.com/atefmo-1/prophylaxis
 
@@ -162,7 +162,7 @@ If you'd rather lead with your own games, swap in your real #1 habit.
 > example from the sample player (made-up beginner games): the #1 habit is moving too fast. moves made in under 3 seconds went wrong 14% of the time vs 6% when it took 3-10 seconds. that habit cost about 20% winning chances a game. then it gives you practice positions from your own mistakes.
 >
 > - try the sample, no username needed: https://atefmo-1.github.io/prophylaxis/?demo
-> - with your games: https://atefmo-1.github.io/prophylaxis/?u=yourname
+> - with your games: https://atefmo-1.github.io/prophylaxis/?u=yourname (on lichess, add &site=lichess)
 > - there's also a chrome extension that opens the review when a chess.com game ends: [Web Store link]
 >
 > it's free, no account, and your games never leave your browser. only finished games, never live ones.
@@ -190,7 +190,9 @@ Write and edit this in your own words: Lichess doesn't allow mostly AI-written b
 >
 > The fix isn't a new opening. It's five seconds to ask what the last move threatens.
 >
-> If you want to try it on your own games, it works with Lichess usernames (type `lichess:` before your name, or pick Lichess). It's free and open source (GPL), with no account, and nothing is uploaded. The engine runs in your browser. It only reviews finished games.
+> If you want to try it on your own games, it works with Lichess usernames: https://atefmo-1.github.io/prophylaxis/?u=yourname&site=lichess
+>
+> It's free and open source (GPL), with no account, and nothing is uploaded. The engine runs in your browser. It only reviews finished games.
 >
 > - Sample: https://atefmo-1.github.io/prophylaxis/?demo
 > - Source: https://github.com/atefmo-1/prophylaxis
