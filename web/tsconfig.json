@@ -14,5 +14,6 @@
     "noEmit": true,
     "types": ["vite/client", "chrome"]
   },
-  "include": ["src", "extension/src", "vite.config.ts", "vite.extension.config.ts", "vite.content.config.ts"]
+  "include": ["src", "extension/src", "vite.config.ts", "vite.extension.config.ts", "vite.content.config.ts"],
+  "exclude": ["src/**/*.test.ts"]
 }

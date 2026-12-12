@@ -9,6 +9,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b",
+    "test": "vitest run",
     "build:extension": "tsc -b && vite build -c vite.extension.config.ts && vite build -c vite.content.config.ts",
     "pack:extension": "npm run build:extension && node scripts/pack-extension.mjs"
   },
@@ -30,6 +31,7 @@
     "axe-core": "4.10.3",
     "puppeteer-core": "^24.43.1",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "vitest": "5.1.2"
   }
 }
