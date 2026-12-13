@@ -4,7 +4,7 @@ import { Move as Figurine, Notation } from "../components/Notation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Board, type Arrow } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
-import { CLASS_META, MAKER, moveLabel, REPO, STORE } from "../lib/format";
+import { CLASS_META, extensionFits, MAKER, moveLabel, REPO, STORE } from "../lib/format";
 import { uciOfSan } from "../lib/rules";
 import type { MoveClass } from "../types";
 import { helloExtension } from "../library/bridge";
@@ -131,7 +131,7 @@ export function Start() {
               Try it with a sample player
             </button>
           </p>
-          {!known && (
+          {!known && extensionFits() && (
             <p className="start-ext">
               Play on chess.com? <a href={STORE}>Get the Chrome extension</a>: it reviews each game the moment it ends.
             </p>

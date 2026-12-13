@@ -19,6 +19,16 @@ Get real chess.com and Lichess players to use Prophylaxis, hear what's wrong wit
 
 Visitors with Do Not Track, Global Privacy Control or "Stop counting my visits" aren't counted, so every number is a floor.
 
+**One page for all of it:** [stats.html](https://atefmo-1.github.io/prophylaxis/stats.html) (not linked from the site) reads
+these counts from GoatCounter and shows the "Was this explanation right?" answers by tactic, with a 90% interval on
+the share right. It asks for a GoatCounter API token once (your username in GoatCounter's top menu → API, with only
+"Read statistics" ticked); the token stays in that browser and goes only to GoatCounter.
+
+**Turn off GoatCounter's Sessions setting** (Settings → Data collection → Sessions) before the first post. With it on,
+GoatCounter counts each path at most once per browser every 8 hours, so ten games reviewed in one sitting show as
+one, and several "no" answers on forks in one sitting show as one. With it off, every event counts. That's a
+setting in your GoatCounter account, so it's yours to change.
+
 Write down the numbers the day before the first post (the baseline), then after each post.
 
 ## Channel rules (checked December 12, 2026)

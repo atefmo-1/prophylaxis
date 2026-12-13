@@ -142,7 +142,7 @@ node web/scripts/check-grading.ts                            # Brilliant and Boo
 node web/scripts/check-maia.ts tests/fixtures/maia.json      # Maia's encoding matches the authors' code; the shipped model matches PyTorch
 node web/scripts/check-review.mjs                            # the review in Chrome with the sample player: summary, key moment, wrong and right tries (dev server running)
 node web/scripts/check-pages.mjs                             # every page at desktop and phone size, plus a practice solve (dev server running)
-node web/scripts/check-a11y.mjs                              # axe-core WCAG 2.1 AA on every page, light and dark, desktop and phone, plus board coordinates (dev server running)
+node web/scripts/check-a11y.mjs                              # axe-core WCAG 2.1 AA on every page (stats.html too), light and dark, desktop and phone, plus board coordinates (dev server running)
 node web/scripts/check-start.mjs <username>                  # the site end to end in Chrome, for any player
 node web/scripts/check-device.mjs <username> [laptop|phone]   # engines, time budget, time left, pausing, as a laptop or a slow phone
 node web/scripts/check-extension.mjs <username> <gameId>     # the extension's post-game review

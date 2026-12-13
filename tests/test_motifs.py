@@ -9,7 +9,7 @@ def line(pv: list[str], cp: int | None = None, mate: int | None = None) -> dict:
     return {"cp": cp, "mate": mate, "pv": pv}
 
 
-def tags_for(fen: str, uci: str, before: list[dict], after: list[dict] | None, clock=None, spent=None):
+def tags_for(fen: str, uci: str, before: list[dict], after: list[dict] | None, clock=None, spent=None, base=None):
     board = chess.Board(fen)
     move = chess.Move.from_uci(uci)
     win_before = grading.pov(grading.line_win_white(before[0]), board.turn)
@@ -18,7 +18,7 @@ def tags_for(fen: str, uci: str, before: list[dict], after: list[dict] | None, c
     win_after = grading.pov(
         grading.terminal_win_white(after_board) if after is None else grading.line_win_white(after[0]), board.turn
     )
-    found = motifs.detect(board, move, before, after, max(0.0, win_before - win_after), clock, spent)
+    found = motifs.detect(board, move, before, after, max(0.0, win_before - win_after), clock, spent, base)
     return dict(found)
 
 
@@ -123,6 +123,20 @@ def test_time_pressure_blunder():
     )
     assert tags["time_pressure"] == {"clock": 42}
     assert "rushed" not in tags
+
+
+def test_time_pressure_scales_with_short_clocks():
+    # In a 1-minute game every move is played with under a minute left: only the last quarter counts.
+    blunder = {
+        "fen": "4k3/8/4p3/8/8/8/6B1/4K3 w - - 0 1", "uci": "g2d5",
+        "before": [line(["g2f3", "e8e7"], cp=250)],
+        "after": [line(["e6d5", "e1d2"], cp=-100)],
+    }
+    assert "time_pressure" not in tags_for(**blunder, clock=42, spent=1.2, base=60)
+    assert tags_for(**blunder, clock=12, spent=1.2, base=60)["time_pressure"] == {"clock": 12}
+    assert tags_for(**blunder, clock=42, spent=1.2, base=180)["time_pressure"] == {"clock": 42}  # 3 min: under 45 s
+    assert tags_for(**blunder, clock=42, spent=1.2, base=600)["time_pressure"] == {"clock": 42}
+    assert motifs.time_pressure_s(None) == 60 and motifs.time_pressure_s(60) == 15
 
 
 def test_long_mates_are_not_tagged():

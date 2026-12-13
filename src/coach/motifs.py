@@ -14,6 +14,12 @@ ALLOWED_MIN_LOSS = 10.0  # win % a move must cost before we explain what it allo
 MISSED_MIN_LOSS = 5.0    # ... or what it missed
 MATE_HORIZON = 3         # longer forced mates are not something to expect a beginner to see
 TIME_PRESSURE_S = 60
+SHORT_GAME_S = 240       # under 4 minutes on the clock, a minute is too much: time pressure is a quarter of it
+
+
+def time_pressure_s(base_s: float | None) -> float:
+    """Seconds left under which a mistake counts as time pressure: a minute, or a quarter of a short game's clock."""
+    return TIME_PRESSURE_S if base_s is None or base_s >= SHORT_GAME_S else base_s / 4
 RUSHED_S = 3
 RUSHED_MIN_CLOCK_S = 120
 THREAT_PLIES = 4         # a threat wins its material within this many moves of the threatening one
@@ -144,6 +150,7 @@ def detect(
     win_loss: float,
     clock_before: float | None,
     time_spent: float | None,
+    base_s: float | None = None,
 ) -> list[tuple[str, dict]]:
     """Tags for one move. `lines_*` are engine lines (white POV); `lines_after` is None if the game ended."""
     me = before.turn
@@ -232,7 +239,7 @@ def detect(
 
     # When it happened
     if win_loss >= ALLOWED_MIN_LOSS and clock_before is not None:
-        if clock_before < TIME_PRESSURE_S:
+        if clock_before < time_pressure_s(base_s):
             tags.append(("time_pressure", {"clock": round(clock_before)}))
         elif time_spent is not None and time_spent < RUSHED_S and clock_before >= RUSHED_MIN_CLOCK_S:
             tags.append(("rushed", {"seconds": round(time_spent, 1)}))

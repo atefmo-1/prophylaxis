@@ -131,7 +131,7 @@ export const TAG_INFO: Record<string, TagInfo> = {
   "time_pressure": {
     "kind": "clock",
     "title": "Blundering under time pressure",
-    "what": "A mistake or blunder played with less than a minute on your clock.",
+    "what": "A mistake or blunder played with less than a minute on your clock (in games of under 4 minutes, less than a quarter of your starting time).",
     "fix": "Spend less time on routine moves early so you have time left for hard positions."
   },
   "rushed": {

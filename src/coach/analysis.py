@@ -158,7 +158,7 @@ def analyse_game(
         })
 
         if mover == my_color:
-            tags = motifs.detect(before, move, lines_before, lines_after, win_loss, clock_before, time_spent)
+            tags = motifs.detect(before, move, lines_before, lines_after, win_loss, clock_before, time_spent, row["base_s"])
             threat = motifs.ignored_threat(before, move, lines_after, threats.get(ply), win_loss)
             if threat:
                 # The threat sentence already says what it wins: don't name the same pawn twice.

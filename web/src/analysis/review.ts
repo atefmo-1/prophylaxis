@@ -230,7 +230,7 @@ export async function buildReview(
 
     let tags: MoveTag[] = [];
     if (mover === myColor) {
-      let found = detect(before, move, lb, la, loss, clockBefore, spent);
+      let found = detect(before, move, lb, la, loss, clockBefore, spent, Number.isFinite(base) ? base : null);
       if (tactics) found = await refineTags(tactics, found, before, uci, lb, la).catch(() => found);
       const threat = ignoredThreat(before, move, la, threats.get(ply), loss);
       if (threat) {

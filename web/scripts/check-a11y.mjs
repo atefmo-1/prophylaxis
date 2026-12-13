@@ -18,6 +18,7 @@ const PAGES = [
   ["games", "/?demo", "#/games"],
   ["openings", "/?demo", "#/openings"],
   ["compare", "/?demo", "#/compare/Sam"],
+  ["stats", "/stats.html", null],
 ];
 const SIZES = [["desktop", 1280, 900], ["phone", 390, 844]];
 

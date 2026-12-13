@@ -13,6 +13,12 @@ export const ALLOWED_MIN_LOSS = 10;
 const MISSED_MIN_LOSS = 5;
 const MATE_HORIZON = 3;
 const TIME_PRESSURE_S = 60;
+const SHORT_GAME_S = 240; // under 4 minutes on the clock, a minute is too much: time pressure is a quarter of it
+
+/** Seconds left under which a mistake counts as time pressure: a minute, or a quarter of a short game's clock. */
+export function timePressureS(baseS: number | null): number {
+  return baseS === null || baseS >= SHORT_GAME_S ? TIME_PRESSURE_S : baseS / 4;
+}
 const RUSHED_S = 3;
 const RUSHED_MIN_CLOCK_S = 120;
 const THREAT_PLIES = 4; // a threat wins its material within this many moves of the threatening one
@@ -130,6 +136,7 @@ export function detect(
   winLoss: number,
   clockBefore: number | null,
   timeSpent: number | null,
+  baseS: number | null = null,
 ): Tag[] {
   const me = before.turn;
   const after = before.clone();
@@ -194,7 +201,7 @@ export function detect(
   }
 
   if (winLoss >= ALLOWED_MIN_LOSS && clockBefore !== null) {
-    if (clockBefore < TIME_PRESSURE_S) tags.push(["time_pressure", { clock: Math.round(clockBefore) }]);
+    if (clockBefore < timePressureS(baseS)) tags.push(["time_pressure", { clock: Math.round(clockBefore) }]);
     else if (timeSpent !== null && timeSpent < RUSHED_S && clockBefore >= RUSHED_MIN_CLOCK_S) {
       tags.push(["rushed", { seconds: Math.round(timeSpent * 10) / 10 }]);
     }

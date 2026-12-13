@@ -2,6 +2,16 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 13, 2026
+
+- **Time pressure in bullet:** a mistake counts as time pressure with under a minute left, but in games of under 4
+  minutes that was every move. There, it's now under a quarter of your starting time (15 s in a 1-minute game), so
+  a bullet player's #1 habit is no longer always "blundering under time pressure". Games reviewed from now on.
+- **"Next key moment" stays in view:** on a laptop, after you see the answer, the buttons stay at the bottom of the
+  card instead of below its fold.
+- **No extension link on phones:** phone and tablet browsers can't install Chrome extensions, so the landing page
+  and the player menu only offer it on a computer.
+
 ## December 12, 2026
 
 - **The Chrome extension is on the Chrome Web Store:** install it from

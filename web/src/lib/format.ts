@@ -70,5 +70,13 @@ export function timeLeft(ms: number): string {
 export const REPO = "https://github.com/atefmo-1/prophylaxis";
 /** The Chrome extension on the Chrome Web Store. */
 export const STORE = "https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom";
+
+/** Whether this could be a computer the extension installs on: not a phone or tablet, whose browsers take no extensions. */
+export function extensionFits(): boolean {
+  const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+  if (nav.userAgentData?.mobile) return false;
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent)) return false;
+  return !(/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1); // an iPad asking for the desktop site
+}
 /** Who made Prophylaxis, and the website with their other projects. */
 export const MAKER = { name: "Atef Mohamed", url: "https://www.atefmohamed.com", site: "atefmohamed.com" };
