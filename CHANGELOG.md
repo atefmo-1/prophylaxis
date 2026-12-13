@@ -4,6 +4,11 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 13, 2026
 
+- **Accuracy closer to chess.com's:** the accuracy formula is Lichess's with two constants now fitted to chess.com's
+  own numbers on 436 player-games. On games left out of the fit it's 5.4 points from chess.com's on average instead
+  of 7.6, and within 5 points in 58% of games instead of 44%. A single lost point costs more than before, and one
+  big blunder weighs less on the game's score. Games you've already reviewed are recomputed, so old and new match.
+  ([the study](ml/results/accuracy-calibration.md))
 - **Lichess players start sooner:** Lichess sends a player's games at about 24 a second, so loading 100 took about
   4 s before anything began. A first visit now asks for the newest game alone, reviews it, and loads the rest
   meanwhile. Timed on a laptop for the same player: reviewing starts at 1.5 s instead of 5.1 s, and the first review

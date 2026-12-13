@@ -1,6 +1,6 @@
 // The player's analysed games, kept in this browser's IndexedDB. Nothing is sent anywhere: the site has no server.
 import type { ChessComGame } from "../analysis/review";
-import type { StoredGame } from "../analysis/stats";
+import { rescored, type StoredGame } from "../analysis/stats";
 
 const DB = "prophylaxis";
 const GAMES = "games"; // key `${player}/${gameId}`, value { player, id, stored }
@@ -49,7 +49,7 @@ function run<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStor
 const byPlayer = <T>(store: string, player: string) =>
   run<{ [k: string]: unknown }[]>(store, "readonly", (s) => s.index("player").getAll(player)) as Promise<T[]>;
 
-export const loadGames = (player: string) => byPlayer<{ stored: StoredGame }>(GAMES, player).then((rows) => rows.map((r) => r.stored));
+export const loadGames = (player: string) => byPlayer<{ stored: StoredGame }>(GAMES, player).then((rows) => rows.map((r) => rescored(r.stored)));
 
 export const saveGame = (player: string, stored: StoredGame) =>
   run(GAMES, "readwrite", (s) => s.put({ player, id: stored.review.game.id, stored }, `${player}/${stored.review.game.id}`));

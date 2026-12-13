@@ -19,7 +19,7 @@ import type {
   WinRecord,
 } from "../types";
 import { ENDINGS, TAG_INFO } from "./catalog";
-import { moveAccuracy, pov } from "./grading";
+import { gameAccuracy, moveAccuracy, pov } from "./grading";
 
 /** Reviews saved before the hyphen was added say "Caro Kann". */
 const tidyOpening = (name: string) => name.replace("Caro Kann", "Caro-Kann");
@@ -54,6 +54,26 @@ export interface GameFacts {
 }
 
 /** One analysed game as stored in the browser. */
+/**
+ * A saved review with its accuracies worked out again from the winning chances it kept, so reviews made before the
+ * formula last changed (grading.ts ACCURACY_SLOPE) show the same scale as new ones. No engine search needed.
+ */
+export function rescored(stored: StoredGame): StoredGame {
+  const r = stored.review;
+  if (!r.moves.length || typeof r.start_win_white !== "number") return stored;
+  const win = [r.start_win_white, ...r.moves.map((m) => m.win_white)];
+  const [white, black] = gameAccuracy(win, r.start_fen.split(" ")[1] !== "b");
+  const mine = r.game.color === "white";
+  const moveAcc = new Map<number, number>();
+  r.moves.forEach((m, i) => moveAcc.set(m.ply, moveAccuracy(pov(win[i], m.color === "white"), pov(win[i + 1], m.color === "white"))));
+  const phases = r.phases.map((p) => {
+    const pm = r.moves.filter((m) => m.mine && m.phase === p.phase);
+    return pm.length ? { ...p, accuracy: pm.reduce((a, m) => a + moveAcc.get(m.ply)!, 0) / pm.length } : p;
+  });
+  const game = { ...r.game, accuracy: mine ? white : black, opp_accuracy: mine ? black : white };
+  return { ...stored, review: { ...r, game, phases } };
+}
+
 export interface StoredGame {
   review: GameReview;
   facts: GameFacts;

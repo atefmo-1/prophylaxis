@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Overview } from "../types";
 import { TAG_INFO } from "./catalog";
-import { interval, overview, practicePositions, type StoredGame } from "./stats";
+import { gameAccuracy, moveAccuracy, pov } from "./grading";
+import { interval, overview, practicePositions, rescored, type StoredGame } from "./stats";
 
 // The sample player's saved reviews: what ?demo and the landing page's sample show.
 const sample = JSON.parse(readFileSync(new URL("../../public/sample/reviews.json", import.meta.url), "utf8")) as StoredGame[];
@@ -232,6 +233,25 @@ describe("practicePositions on the sample player", () => {
       const [a, b] = [positions[i - 1], positions[i]];
       expect(a.t).toBeGreaterThanOrEqual(b.t);
       if (a.game === b.game) expect(a.ply).toBeLessThan(b.ply);
+    }
+  });
+});
+
+describe("rescored", () => {
+  it("works out each saved review's accuracies again from the winning chances it kept", () => {
+    for (const s of sample.filter((x) => x.review.moves.length >= 2)) {
+      const r = rescored(s).review;
+      const win = [r.start_win_white, ...r.moves.map((m) => m.win_white)];
+      const [white, black] = gameAccuracy(win, r.start_fen.split(" ")[1] !== "b");
+      expect(r.game.accuracy).toBe(r.game.color === "white" ? white : black);
+      expect(r.game.opp_accuracy).toBe(r.game.color === "white" ? black : white);
+      for (const p of r.phases) {
+        const accs = r.moves.flatMap((m, i) => (m.mine && m.phase === p.phase ? [moveAccuracy(pov(win[i], m.color === "white"), pov(win[i + 1], m.color === "white"))] : []));
+        expect(p.accuracy).toBeCloseTo(accs.reduce((a, b) => a + b, 0) / accs.length, 10);
+      }
+      // Everything else stays as it was saved.
+      expect(r.moves).toBe(s.review.moves);
+      expect(rescored(rescored(s))).toEqual(rescored(s));
     }
   });
 });

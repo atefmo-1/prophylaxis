@@ -43,11 +43,19 @@ def pov(win_white: float, color: chess.Color) -> float:
     return win_white if color == chess.WHITE else 100.0 - win_white
 
 
+# Accuracy is Lichess's formula with two constants fitted to chess.com's own numbers on 436 player-games
+# (ml/results/accuracy-calibration.md): how steeply a move's accuracy falls per point of winning chances given up
+# (Lichess 0.0435), and the harmonic mean's share of the game score (Lichess 0.5). Scored on held-out games, the mean
+# difference from chess.com's number went from 7.6 points to 5.4.
+ACCURACY_SLOPE = 0.0638
+HARMONIC_SHARE = 0.075
+
+
 def move_accuracy(win_before: float, win_after: float) -> float:
-    """Accuracy of one move from the mover's win % before and after (Lichess, incl. its +1 bonus)."""
+    """Accuracy of one move from the mover's win % before and after (Lichess's shape, incl. its +1 bonus)."""
     if win_after >= win_before:
         return 100.0
-    raw = 103.1668100711649 * math.exp(-0.04354415386753951 * (win_before - win_after)) - 3.166924740191411
+    raw = 103.1668100711649 * math.exp(-ACCURACY_SLOPE * (win_before - win_after)) - 3.166924740191411
     return min(100.0, max(0.0, raw + 1))
 
 
@@ -77,7 +85,7 @@ def classify(win_loss: float, played_best: bool, cp_loss: float = 0.0) -> str:
 
 
 def game_accuracy(win_white: list[float], first: chess.Color = chess.WHITE) -> dict[chess.Color, float | None]:
-    """Per-side game accuracy: average of a volatility-weighted mean and a harmonic mean.
+    """Per-side game accuracy: a volatility-weighted mean and a harmonic mean, mixed by HARMONIC_SHARE.
 
     `win_white` holds white's win % for the start position and after every ply.
     """
@@ -104,7 +112,7 @@ def game_accuracy(win_white: list[float], first: chess.Color = chess.WHITE) -> d
             continue
         weighted = sum(a * w for a, w in items) / sum(w for _, w in items)
         harmonic = len(items) / sum(1 / max(a, 1.0) for a, _ in items)
-        result[color] = (weighted + harmonic) / 2
+        result[color] = (1 - HARMONIC_SHARE) * weighted + HARMONIC_SHARE * harmonic
     return result
 
 

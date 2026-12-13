@@ -1,5 +1,9 @@
 # Prophylaxis's accuracy against chess.com's
 
+**Since December 13, 2026 the site uses a formula fitted to chess.com's numbers:** 5.4 points apart on average on
+held-out games instead of the 7.6 below. See [accuracy-calibration.md](accuracy-calibration.md). This page is the
+study of the original formula.
+
 `python -m accuracy.validate` (ml/accuracy). Every random chess.com game in ml/rating's samples where chess.com shows an
 accuracy for both players: **218 games, 436 player-games**, rapid and blitz, players rated from 100 to about 3000.
 Stockfish 19 at 300k nodes reads every position; the reference pipeline's formula (`src/coach/grading.game_accuracy`,

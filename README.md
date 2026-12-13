@@ -27,7 +27,7 @@ Every number the site shows rests on a test, and so do the things it doesn't sho
 
 | Question | Answer | Details |
 |---|---|---|
-| Does its accuracy agree with chess.com's? | Mostly. Rank correlation 0.75 (95% interval 0.69 to 0.80) and Pearson 0.71 on 436 player-games from 218 random chess.com games; 7.6 points apart on average, with no real bias. An earlier r = 0.85 came from only 17 games. | [ml/results/accuracy.md](ml/results/accuracy.md) |
+| Does its accuracy agree with chess.com's? | Closer now. On 436 player-games from 218 random chess.com games, Lichess's published formula was 7.6 points from chess.com's on average (Pearson 0.71). Two of its constants, fitted to chess.com's numbers and scored only on games left out of the fit, bring that to 5.4 points (Pearson 0.80, 58% of games within 5 points instead of 44%): 2.2 points closer, 95% interval 1.6 to 2.9. The site uses the fitted constants and recomputes reviews it already holds. | [accuracy.md](ml/results/accuracy.md), [calibration](ml/results/accuracy-calibration.md) |
 | Does the tactic model name tactics the rules can't? | Yes. On 30,943 held-out real blunders from 18,593 Lichess games between players rated 1300 or less (September's test half plus 25,000 November games played after the training puzzles were downloaded), labelled by Lichess's own tagger: discovered attacks F1 0.89 (90% interval 0.88 to 0.90, 937 cases), skewers 0.82 (0.80 to 0.85, 311), trapped pieces 0.77 (0.75 to 0.78, 1,070), where the rules score 0; forks 0.91 against the rules' 0.83. The September test half alone (53 skewers) gave 0.89, 0.83 and 0.78. | [ml/REPORT.md](ml/REPORT.md) |
 | Did duplicate positions inflate the puzzle score? | No. The split keeps each game in one split, but 4,433 test puzzles (0.9%) still share a position with train or val. Without them the model's macro F1 is still 0.914 (0.91406 against 0.91434), and no theme moves by more than 0.002. | [ml/results/dedup.md](ml/results/dedup.md) |
 | Is "about 3 in 10 players at your rating find this" true? | Yes, within 0.9 percentage points, on 11,230 moves from held-out chess.com games where the players average under 1000. | [ml/results/maia.md](ml/results/maia.md) |
@@ -94,7 +94,7 @@ chess.com or Lichess API ──► your browser: Stockfish 19 Lite (WebAssembly,
 
 ### The Python pipeline: the reference
 
-`src/coach/` is the original pipeline, kept as the reference and the lab: full Stockfish 19 at 1 million nodes, SQLite, and the same grading, tactic rules and statistics. The browser's grading is checked against it on shared positions (`web/scripts/check-grading.ts`), and its statistics are a port of `stats.py`. Its accuracy formula, which the site shares, agrees with chess.com's: rank correlation 0.75 on 436 player-games ([ml/results/accuracy.md](ml/results/accuracy.md)).
+`src/coach/` is the original pipeline, kept as the reference and the lab: full Stockfish 19 at 1 million nodes, SQLite, and the same grading, tactic rules and statistics. The browser's grading is checked against it on shared positions (`web/scripts/check-grading.ts`), and its statistics are a port of `stats.py`. Its accuracy formula, which the site shares, is Lichess's with two constants fitted to chess.com's numbers: 5.4 points from chess.com's on average on held-out games, against 7.6 before ([ml/results/accuracy-calibration.md](ml/results/accuracy-calibration.md)).
 
 ```bash
 uv run coach sync --username <chess.com username>   # download games into data/chess.db

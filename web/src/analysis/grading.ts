@@ -38,9 +38,16 @@ export function lineWinWhite(line: Pick<Line, "cp" | "mate">): number {
 
 export const pov = (winWhite: number, white: boolean) => (white ? winWhite : 100 - winWhite);
 
+// Accuracy is Lichess's formula with two constants fitted to chess.com's own numbers on 436 player-games
+// (ml/results/accuracy-calibration.md): how steeply a move's accuracy falls per point of winning chances given up
+// (Lichess 0.0435), and the harmonic mean's share of the game score (Lichess 0.5). Scored on held-out games, the mean
+// difference from chess.com's number went from 7.6 points to 5.4. Same constants as src/coach/grading.py.
+export const ACCURACY_SLOPE = 0.0638;
+export const HARMONIC_SHARE = 0.075;
+
 export function moveAccuracy(before: number, after: number): number {
   if (after >= before) return 100;
-  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * (before - after)) - 3.166924740191411;
+  const raw = 103.1668100711649 * Math.exp(-ACCURACY_SLOPE * (before - after)) - 3.166924740191411;
   return Math.min(100, Math.max(0, raw + 1));
 }
 
@@ -80,7 +87,7 @@ export function gameAccuracy(winWhite: number[], whiteFirst = true): [number | n
     if (!items.length) return null;
     const weighted = items.reduce((a, [acc, w]) => a + acc * w, 0) / items.reduce((a, [, w]) => a + w, 0);
     const harmonic = items.length / items.reduce((a, [acc]) => a + 1 / Math.max(acc, 1), 0);
-    return (weighted + harmonic) / 2;
+    return (1 - HARMONIC_SHARE) * weighted + HARMONIC_SHARE * harmonic;
   }) as [number | null, number | null];
 }
 

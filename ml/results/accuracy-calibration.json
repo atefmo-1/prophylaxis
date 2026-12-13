@@ -1,0 +1,246 @@
+{
+ "player_games": 436,
+ "games": 218,
+ "folds": 10,
+ "repeats": 5,
+ "models": {
+  "today": {
+   "parameters": 0,
+   "held_out": {
+    "mean_absolute_difference": 7.58,
+    "mean_difference": 1.53,
+    "within_5_points": 0.438,
+    "pearson": 0.708,
+    "spearman": 0.749
+   },
+   "held_out_spread": {
+    "mean_absolute_difference": [
+     7.58,
+     7.58
+    ],
+    "mean_difference": [
+     1.53,
+     1.53
+    ],
+    "within_5_points": [
+     0.438,
+     0.438
+    ],
+    "pearson": [
+     0.708,
+     0.708
+    ],
+    "spearman": [
+     0.749,
+     0.749
+    ]
+   },
+   "by_rating": {
+    "Under 600": {
+     "mean_absolute_difference": 9.33,
+     "mean_difference": 3.26
+    },
+    "600 to 999": {
+     "mean_absolute_difference": 7.96,
+     "mean_difference": 3.86
+    },
+    "1000 to 1399": {
+     "mean_absolute_difference": 8.58,
+     "mean_difference": -1.79
+    },
+    "1400 and up": {
+     "mean_absolute_difference": 6.47,
+     "mean_difference": 0.62
+    }
+   },
+   "fitted_on_all": []
+  },
+  "rescaled": {
+   "parameters": 2,
+   "held_out": {
+    "mean_absolute_difference": 6.404,
+    "mean_difference": -0.108,
+    "within_5_points": 0.514,
+    "pearson": 0.704,
+    "spearman": 0.746
+   },
+   "held_out_spread": {
+    "mean_absolute_difference": [
+     6.38,
+     6.42
+    ],
+    "mean_difference": [
+     -0.22,
+     -0.06
+    ],
+    "within_5_points": [
+     0.509,
+     0.521
+    ],
+    "pearson": [
+     0.702,
+     0.709
+    ],
+    "spearman": [
+     0.745,
+     0.747
+    ]
+   },
+   "by_rating": {
+    "Under 600": {
+     "mean_absolute_difference": 8.008,
+     "mean_difference": 4.21
+    },
+    "600 to 999": {
+     "mean_absolute_difference": 6.014,
+     "mean_difference": 2.942
+    },
+    "1000 to 1399": {
+     "mean_absolute_difference": 6.592,
+     "mean_difference": -2.162
+    },
+    "1400 and up": {
+     "mean_absolute_difference": 5.882,
+     "mean_difference": -2.69
+    }
+   },
+   "fitted_on_all": [
+    21.04967,
+    0.70071
+   ]
+  },
+  "refitted": {
+   "parameters": 2,
+   "held_out": {
+    "mean_absolute_difference": 5.396,
+    "mean_difference": 0.252,
+    "within_5_points": 0.577,
+    "pearson": 0.802,
+    "spearman": 0.79
+   },
+   "held_out_spread": {
+    "mean_absolute_difference": [
+     5.38,
+     5.42
+    ],
+    "mean_difference": [
+     0.22,
+     0.29
+    ],
+    "within_5_points": [
+     0.571,
+     0.58
+    ],
+    "pearson": [
+     0.8,
+     0.803
+    ],
+    "spearman": [
+     0.788,
+     0.791
+    ]
+   },
+   "by_rating": {
+    "Under 600": {
+     "mean_absolute_difference": 6.418,
+     "mean_difference": 3.964
+    },
+    "600 to 999": {
+     "mean_absolute_difference": 5.134,
+     "mean_difference": 2.474
+    },
+    "1000 to 1399": {
+     "mean_absolute_difference": 4.51,
+     "mean_difference": 0.138
+    },
+    "1400 and up": {
+     "mean_absolute_difference": 5.302,
+     "mean_difference": -2.182
+    }
+   },
+   "fitted_on_all": [
+    0.06378,
+    0.07484
+   ]
+  },
+  "both": {
+   "parameters": 4,
+   "held_out": {
+    "mean_absolute_difference": 5.408,
+    "mean_difference": 0.278,
+    "within_5_points": 0.584,
+    "pearson": 0.799,
+    "spearman": 0.787
+   },
+   "held_out_spread": {
+    "mean_absolute_difference": [
+     5.4,
+     5.42
+    ],
+    "mean_difference": [
+     0.25,
+     0.31
+    ],
+    "within_5_points": [
+     0.576,
+     0.594
+    ],
+    "pearson": [
+     0.798,
+     0.8
+    ],
+    "spearman": [
+     0.786,
+     0.789
+    ]
+   },
+   "by_rating": {
+    "Under 600": {
+     "mean_absolute_difference": 6.52,
+     "mean_difference": 4.178
+    },
+    "600 to 999": {
+     "mean_absolute_difference": 5.144,
+     "mean_difference": 2.612
+    },
+    "1000 to 1399": {
+     "mean_absolute_difference": 4.484,
+     "mean_difference": 0.158
+    },
+    "1400 and up": {
+     "mean_absolute_difference": 5.292,
+     "mean_difference": -2.29
+    }
+   },
+   "fitted_on_all": [
+    0.06007,
+    0.07642,
+    -2e-05,
+    0.98922
+   ]
+  }
+ },
+ "shipped": {
+  "k": 0.0638,
+  "mix": 0.075
+ },
+ "shipped_on_all": {
+  "mean_absolute_difference": 5.34,
+  "mean_difference": 0.24,
+  "within_5_points": 0.58,
+  "pearson": 0.805,
+  "spearman": 0.792
+ },
+ "refitted_vs_today": {
+  "mean_absolute_difference_lower_by": 2.2,
+  "mean_absolute_difference_lower_by_95": [
+   1.56,
+   2.86
+  ],
+  "pearson_higher_by": 0.095,
+  "pearson_higher_by_95": [
+   0.05,
+   0.14
+  ]
+ }
+}

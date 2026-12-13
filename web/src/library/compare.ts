@@ -3,7 +3,7 @@
 // instant), then the same statistics for both.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { NODES, type ChessComGame } from "../analysis/review";
-import { ANALYSIS_VERSION, overview as buildOverview, type StoredGame } from "../analysis/stats";
+import { ANALYSIS_VERSION, overview as buildOverview, rescored, type StoredGame } from "../analysis/stats";
 import type { Overview } from "../types";
 import { fetchGames, findPlayer, gameId } from "./games";
 import { nameOf, siteName, siteOf } from "../lib/player";
@@ -34,7 +34,7 @@ async function rivalReviews(): Promise<StoredGame[]> {
     const res = await fetch(sampleFile("rival-reviews.json"));
     // A dev server answers a missing file with the page itself, so check it really is JSON.
     if (!res.ok || !res.headers.get("content-type")?.includes("json")) return [];
-    return (await res.json()) as StoredGame[];
+    return ((await res.json()) as StoredGame[]).map(rescored);
   } catch {
     return [];
   }

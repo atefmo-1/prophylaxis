@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { NODES, type ChessComGame, type Frame } from "../analysis/review";
 import { retagReview } from "../analysis/tactics";
-import { ANALYSIS_VERSION, gameList, overview as buildOverview, practicePositions, type StoredGame } from "../analysis/stats";
+import { ANALYSIS_VERSION, gameList, overview as buildOverview, practicePositions, rescored, type StoredGame } from "../analysis/stats";
 import type { Color, GameSummary, Overview, PracticePosition } from "../types";
 import { habitsToExtension, helloExtension, reviewsFromExtension } from "./bridge";
 import { fetchGames, findPlayer, gameId } from "./games";
@@ -34,7 +34,7 @@ async function sampleReviews(): Promise<StoredGame[] | null> {
     const res = await fetch(sampleFile("reviews.json"));
     // A dev server answers a missing file with the page itself, so check it really is JSON.
     if (!res.ok || !res.headers.get("content-type")?.includes("json")) return null;
-    return (await res.json()) as StoredGame[];
+    return ((await res.json()) as StoredGame[]).map(rescored);
   } catch {
     return null;
   }
@@ -208,7 +208,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       // Games the Chrome extension already reviewed come over as they are, instead of being analysed again.
       if (who !== SAMPLE) {
         const known = new Set(have.filter((s) => s.version === ANALYSIS_VERSION).map((s) => s.review.game.id));
-        const imported = (await reviewsFromExtension(who)).filter((s) => s.version === ANALYSIS_VERSION && !known.has(s.review.game.id));
+        const imported = (await reviewsFromExtension(who)).map(rescored).filter((s) => s.version === ANALYSIS_VERSION && !known.has(s.review.game.id));
         for (const entry of imported) {
           if (!live()) return;
           await saveGame(who.toLowerCase(), entry);
