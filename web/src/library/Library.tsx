@@ -118,7 +118,8 @@ export type Paused = null | "you" | "battery";
 export type LibraryStatus =
   | { kind: "idle" }
   | { kind: "checking" }
-  | { kind: "analysing"; done: number; total: number; current: Current | null; eta: number; paused: Paused }
+  // `loading`: a first Lichess visit's other games are still arriving, so `total` and `eta` cover the newest game only.
+  | { kind: "analysing"; done: number; total: number; current: Current | null; eta: number; paused: Paused; loading?: boolean }
   | { kind: "error"; message: string };
 
 interface LibraryValue {
@@ -198,7 +199,11 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     lastCheck.current = Date.now();
     setStatus({ kind: "checking" });
     let todo: ChessComGame[];
+    const plies: number[] = [];
     let dev: Device;
+    // A first Lichess visit's other games, still arriving while the newest is reviewed (see below).
+    let pending: Promise<void> | null = null;
+    let loading = false;
     try {
       // Games the Chrome extension already reviewed come over as they are, instead of being analysed again.
       if (who !== SAMPLE) {
@@ -249,25 +254,52 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }
       const done = new Set(have.filter((s) => s.version === ANALYSIS_VERSION).map((s) => s.review.game.id));
       const ready = getDevice(); // a second's speed check the first time, while the games arrive
-      const all = who === SAMPLE ? await sampleGames() : await fetchGames(who, MONTHS, MAX_GAMES);
+      // Lichess sends a player's games at about 24 a second to visitors who aren't signed in, so 100 games take
+      // about 4 s, but the newest arrives in under half a second. On a first visit, the newest is asked for alone and
+      // reviewed while the rest load.
+      const early = who !== SAMPLE && siteOf(who) === "lichess" && readTarget(who) === null;
+      const all = who === SAMPLE ? await sampleGames() : await fetchGames(who, MONTHS, early ? 1 : MAX_GAMES);
       // Checked before the budget below is first saved, which would otherwise mark a new player as known.
       if (who !== SAMPLE && live() && firstLoad(who)) countPlayerAdded(siteOf(who));
       dev = device.current = await ready;
       if (paused.current) dev.pool.pause();
-      const games = all.slice(0, MAX_GAMES);
-      let target = who === SAMPLE ? games.length : readTarget(who);
-      if (target === null) {
-        target = fit(games, 0, done, dev).span;
-        writeTarget(who, target);
+      if (early) {
+        if (!live()) return;
+        todo = all.filter((g) => !done.has(gameId(g)));
+        loading = true;
+        pending = fetchGames(who, MONTHS, MAX_GAMES).then(
+          (more) => {
+            loading = false;
+            if (!live()) return;
+            const games = more.slice(0, MAX_GAMES);
+            const target = fit(games, 0, done, dev).span;
+            writeTarget(who, target);
+            plan.current = { games, target };
+            const queued = new Set(todo.map(gameId));
+            for (const g of games.slice(0, target)) {
+              if (done.has(gameId(g)) || queued.has(gameId(g))) continue;
+              todo.push(g);
+              plies.push(pliesOf(g.pgn));
+            }
+          },
+          () => void (loading = false), // the newest game is still reviewed; the rest are asked for again at the next check
+        );
+      } else {
+        const games = all.slice(0, MAX_GAMES);
+        let target = who === SAMPLE ? games.length : readTarget(who);
+        if (target === null) {
+          target = fit(games, 0, done, dev).span;
+          writeTarget(who, target);
+        }
+        if (!live()) return;
+        plan.current = { games, target };
+        todo = games.slice(0, target).filter((g) => !done.has(gameId(g)));
       }
-      if (!live()) return;
-      plan.current = { games, target };
-      todo = games.slice(0, target).filter((g) => !done.has(gameId(g)));
     } catch (e) {
       if (live()) setStatus({ kind: "error", message: (e as Error).message });
       return;
     }
-    const plies = todo.map((g) => pliesOf(g.pgn));
+    plies.push(...todo.map((g) => pliesOf(g.pgn)));
     // Once a game has been timed in this run, time left comes from this run's own speed. The stored speed only moves
     // part of the way towards each game's time, so a low first guess used to keep "about 5 min left" in place while
     // the games ticked down.
@@ -279,13 +311,18 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       estimate(plies[i]) * (1 - percent / 100) + plies.slice(i + 1).reduce((a, p) => a + estimate(p), 0);
     // A player's very first review, counted once (lib/analytics.ts; no name is sent).
     let first = who !== SAMPLE && !have.some((s) => s.version === ANALYSIS_VERSION);
-    for (let i = 0; i < todo.length && live(); i++) {
+    for (let i = 0; live(); i++) {
+      if (i >= todo.length && pending) {
+        await pending; // the rest of a first Lichess visit's games
+        pending = null;
+      }
+      if (i >= todo.length || !live()) break;
       const game = todo[i];
       const color: Color = isPlayer(game.white.username, who) ? "white" : "black";
       const current: Current = { id: gameId(game), opponent: game[color === "white" ? "black" : "white"].username, color, plies: plies[i], percent: 0, fen: null, wins: [], eta: estimate(plies[i]) };
       const show = () => {
         current.eta = estimate(plies[i]) * (1 - current.percent / 100);
-        setStatus({ kind: "analysing", done: i, total: todo.length, current: { ...current }, eta: etaFrom(i, current.percent), paused: paused.current });
+        setStatus({ kind: "analysing", done: i, total: todo.length, current: { ...current }, eta: etaFrom(i, current.percent), paused: paused.current, loading });
       };
       show();
       await (await getTactics())?.warm(); // loading the model isn't part of the game's time

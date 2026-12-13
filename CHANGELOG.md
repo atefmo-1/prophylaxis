@@ -4,6 +4,10 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 13, 2026
 
+- **Lichess players start sooner:** Lichess sends a player's games at about 24 a second, so loading 100 took about
+  4 s before anything began. A first visit now asks for the newest game alone, reviews it, and loads the rest
+  meanwhile. Timed on a laptop for the same player: reviewing starts at 1.5 s instead of 5.1 s, and the first review
+  opens at about 7 s instead of 10.9 s.
 - **Time pressure in bullet:** a mistake counts as time pressure with under a minute left, but in games of under 4
   minutes that was every move. There, it's now under a quarter of your starting time (15 s in a 1-minute game), so
   a bullet player's #1 habit is no longer always "blundering under time pressure". Games reviewed from now on.

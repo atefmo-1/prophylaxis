@@ -27,8 +27,11 @@ export function ProgressPill() {
   return (
     <span className="pill">
       <span aria-live="polite">
-        Reviewing game <Roll value={status.done + 1} /> of {status.total}
-        <span className="pill-eta">{status.paused ? ` · ${pausedLabel(status.paused)}` : ` · ${timeLeft(status.eta)} left`}</span>
+        Reviewing game <Roll value={status.done + 1} />
+        {status.loading ? "" : ` of ${status.total}`}
+        <span className="pill-eta">
+          {status.paused ? ` · ${pausedLabel(status.paused)}` : status.loading ? " · loading your other games" : ` · ${timeLeft(status.eta)} left`}
+        </span>
       </span>
       <span className="pill-bar" aria-hidden="true">
         <span style={{ transform: `scaleX(${share})` }} />
@@ -85,7 +88,7 @@ export function FirstReview() {
       <h1>Reviewing your game vs {c.opponent}</h1>
       <p className="first-line">
         Stockfish is reading every position. Your review opens as soon as it's done
-        {status.total > 1 ? `, and your other ${status.total - 1} games follow in the background.` : "."}
+        {status.loading ? ", and your other games follow in the background." : status.total > 1 ? `, and your other ${status.total - 1} games follow in the background.` : "."}
       </p>
       <div className="first-board">
         <Board fen={c.fen ?? START} orientation={c.color} coordinates={false} label="The position the engine is reading" />
@@ -100,7 +103,14 @@ export function FirstReview() {
       </svg>
       <Steps
         steps={[
-          { label: status.total > 1 ? `Loaded ${status.total} games from ${siteName(player ?? "")}` : `Loaded your game from ${siteName(player ?? "")}`, done: 1 },
+          {
+            label: status.loading
+              ? `Loaded your latest game from ${siteName(player ?? "")}; the others are on their way`
+              : status.total > 1
+                ? `Loaded ${status.total} games from ${siteName(player ?? "")}`
+                : `Loaded your game from ${siteName(player ?? "")}`,
+            done: 1,
+          },
           { label: "Read every position", detail: `Position ${Math.min(wins.length, plies)} of ${plies}`, done: Math.min(c.percent / 85, 1) },
           { label: "Find better moves for your mistakes", done: c.percent < 85 ? 0 : Math.min((c.percent - 85) / 15, 0.99) },
           { label: "Open your review", done: 0 },

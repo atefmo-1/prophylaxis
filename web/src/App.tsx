@@ -102,7 +102,8 @@ function PlayerMenu({ player }: { player: string }) {
           <button type="button" onClick={status.paused ? resume : pause}>
             {status.paused ? "Resume reviewing" : "Pause reviewing"}
             <span className="me-note">
-              Game {status.done + 1} of {status.total} · {status.paused ? pausedLabel(status.paused) : `${timeLeft(status.eta)} left`}
+              Game {status.done + 1}
+              {status.loading ? "" : ` of ${status.total}`} · {status.paused ? pausedLabel(status.paused) : status.loading ? "loading your other games" : `${timeLeft(status.eta)} left`}
             </span>
           </button>
         )}
