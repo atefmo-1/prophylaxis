@@ -56,18 +56,20 @@ describe("FSRS scheduling", () => {
     expect(missed.d).toBeGreaterThan(known.d);
   });
 
-  // KNOWN DISCREPANCY, reported rather than fixed: Practice.tsx and Review.tsx tell the player that missed positions
-  // "come back tomorrow", but FSRS-5 (here and in the ts-fsrs reference, tests/fixtures/fsrs.json) schedules a miss on
-  // a position found a few times before from its post-lapse stability: 9 days in this history. `it.fails` keeps CI
-  // green and starts failing once either the copy's promise or the schedule changes, so this test is revisited then.
-  it.fails("brings a missed position back the next day, however well it was known", () => {
+  // The app promises "the next day" only for a position missed the first time. A position found a few times and then
+  // missed comes back from its post-lapse stability (9 days in this history, as in the ts-fsrs reference), so the
+  // copy says "soon" for those; this pins both halves of that promise.
+  it("brings a new missed position back the next day, and a known one back sooner than if found", () => {
+    expect(daysUntilDue(review(null, 1, START), START)).toBe(1);
     let m: Memory | null = null;
     let now = START;
     for (let i = 0; i < 5; i++) {
       m = review(m, 3, now);
       now = m.due;
     }
-    expect(daysUntilDue(review(m, 1, now), now)).toBe(1);
+    const missed = daysUntilDue(review(m, 1, now), now);
+    expect(missed).toBeGreaterThan(1);
+    expect(missed).toBeLessThan(daysUntilDue(review(m, 3, now), now));
   });
 
   it("never brings a better grade back sooner than a worse one", () => {

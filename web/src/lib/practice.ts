@@ -1,6 +1,6 @@
 // Positions to practise again, kept in this browser and scheduled with FSRS (lib/fsrs.ts): each position comes back
 // when you're expected to have about a 90% chance of still finding the move. Finding it first time pushes it further
-// out; needing tries or a hint brings it back sooner; missing it brings it back tomorrow.
+// out; needing tries or a hint brings it back sooner; missing it brings it back soon (the next day, for a position you hadn't practised before).
 import { review, retrievability, daysBetween, type Grade, type Memory } from "./fsrs";
 
 export interface PracticeItem extends Memory {

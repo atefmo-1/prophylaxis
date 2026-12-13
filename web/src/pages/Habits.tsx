@@ -144,7 +144,7 @@ function AllHabits({ list }: { list: Weakness[] }) {
   return (
     <section className="block" aria-labelledby="habits-title">
       <h2 id="habits-title">All habits</h2>
-      <p className="block-lede">Ranked by the winning chances each one costs you in an average game.</p>
+      <p className="block-lede">Ranked by the winning chances each one costs you in an average game. One seen in a single game comes last.</p>
       <ol className="habit-list">
         {list.map((w, i) => (
           <li key={w.tag}>

@@ -27,10 +27,11 @@ AFTER EVERY GAME
 • The move the game turned on, with your winning chances before and after.
 • Accuracy and move grades for both players.
 • Retry your key moments: find the better move yourself before seeing the answer.
-• What your mistake allowed, and how many players at your rating find the better move ("about 1 in 50").
+• What your mistake allowed, with the better move drawn on the board.
 
 ACROSS ALL YOUR GAMES (on the Prophylaxis website)
 • Your #1 habit, such as moving too fast or leaving pieces undefended, with how often it shows up.
+• How many players at your rating find the better move ("about 1 in 50").
 • Practice built from positions you got wrong, brought back on a spaced-repetition schedule.
 • Your opening tree, and a comparison with any other player.
 

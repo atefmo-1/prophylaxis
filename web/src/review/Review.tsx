@@ -513,7 +513,7 @@ export function ReviewView({
                 <p>
                   {moments.every((p) => attempts[p]?.status === "found")
                     ? "You found every one. They come back in practice later, to make them stick."
-                    : "The positions you didn't find come back in practice tomorrow."}
+                    : "The positions you didn't find come back in practice soon."}
                 </p>
                 <div className="summary-actions">
                   <button type="button" className="btn btn--primary" onClick={() => stepMoves(-1)}>

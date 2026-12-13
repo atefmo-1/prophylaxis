@@ -268,17 +268,23 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       return;
     }
     const plies = todo.map((g) => pliesOf(g.pgn));
+    // Once a game has been timed in this run, time left comes from this run's own speed. The stored speed only moves
+    // part of the way towards each game's time, so a low first guess used to keep "about 5 min left" in place while
+    // the games ticked down.
+    let spentMs = 0;
+    let spentPlies = 0;
+    const estimate = (n: number) => (spentPlies >= 10 ? Math.max(n, 1) * (spentMs / spentPlies) : dev.estimate(n));
     // What's left: the rest of this game, then every game after it.
     const etaFrom = (i: number, percent: number) =>
-      dev.estimate(plies[i]) * (1 - percent / 100) + plies.slice(i + 1).reduce((a, p) => a + dev.estimate(p), 0);
+      estimate(plies[i]) * (1 - percent / 100) + plies.slice(i + 1).reduce((a, p) => a + estimate(p), 0);
     // A player's very first review, counted once (lib/analytics.ts; no name is sent).
     let first = who !== SAMPLE && !have.some((s) => s.version === ANALYSIS_VERSION);
     for (let i = 0; i < todo.length && live(); i++) {
       const game = todo[i];
       const color: Color = isPlayer(game.white.username, who) ? "white" : "black";
-      const current: Current = { id: gameId(game), opponent: game[color === "white" ? "black" : "white"].username, color, plies: plies[i], percent: 0, fen: null, wins: [], eta: dev.estimate(plies[i]) };
+      const current: Current = { id: gameId(game), opponent: game[color === "white" ? "black" : "white"].username, color, plies: plies[i], percent: 0, fen: null, wins: [], eta: estimate(plies[i]) };
       const show = () => {
-        current.eta = dev.estimate(plies[i]) * (1 - current.percent / 100);
+        current.eta = estimate(plies[i]) * (1 - current.percent / 100);
         setStatus({ kind: "analysing", done: i, total: todo.length, current: { ...current }, eta: etaFrom(i, current.percent), paused: paused.current });
       };
       show();
@@ -298,7 +304,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           current.percent = Math.round(stage === "positions" ? (n / total) * 85 : 85 + (n / total) * 15);
           show();
         });
-        if (!pausedBefore && pauses.current === pausesBefore && !paused.current && stayedInView()) dev.learn(plies[i], performance.now() - started);
+        if (!pausedBefore && pauses.current === pausesBefore && !paused.current && stayedInView()) {
+          const ms = performance.now() - started;
+          dev.learn(plies[i], ms);
+          spentMs += ms;
+          spentPlies += plies[i];
+        }
         if (!live()) return;
         await saveGame(who.toLowerCase(), entry);
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);

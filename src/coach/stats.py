@@ -498,7 +498,8 @@ def overview(conn: sqlite3.Connection) -> dict:
             "examples": [_example(m, by_id[m["game_id"]], d) for m, d in examples],
             "latest": _example(latest[0], by_id[latest[0]["game_id"]], latest[1]),
         })
-    weaknesses.sort(key=lambda w: -w["impact"])
+    # A habit is something that comes back: one seen in two or more games ranks above a one-off, however costly.
+    weaknesses.sort(key=lambda w: (w["games"]["k"] < 2, -w["impact"]))
 
     skills = _skills(played, moves_by_game, tags_by_name, games)
 

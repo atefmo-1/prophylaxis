@@ -103,13 +103,25 @@ describe("overview on the sample player", () => {
     }
   });
 
-  it("ranks habits by what they cost, the costliest first", () => {
+  it("ranks habits seen in two or more games first, each group costliest first", () => {
     expect(o.weaknesses.length).toBeGreaterThan(3);
-    for (let i = 1; i < o.weaknesses.length; i++) expect(o.weaknesses[i].impact).toBeLessThanOrEqual(o.weaknesses[i - 1].impact);
-    // The same order from the raw reviews: winning chances lost to each habit, summed.
+    const oneOff = (w: (typeof o.weaknesses)[number]) => w.games.k < 2;
+    for (let i = 1; i < o.weaknesses.length; i++) {
+      const [a, b] = [o.weaknesses[i - 1], o.weaknesses[i]];
+      expect(Number(oneOff(a)), b.tag).toBeLessThanOrEqual(Number(oneOff(b)));
+      if (oneOff(a) === oneOff(b)) expect(b.impact).toBeLessThanOrEqual(a.impact);
+    }
+    // The same order from the raw reviews: games each habit showed up in, then winning chances lost to it, summed.
     const cost = new Map<string, number>();
-    for (const { m } of myMoves) for (const t of m.tags) if (TAG_INFO[t.tag]) cost.set(t.tag, (cost.get(t.tag) ?? 0) + m.win_loss);
-    expect(o.weaknesses.map((w) => w.tag)).toEqual([...cost.entries()].sort((a, b) => b[1] - a[1]).map(([tag]) => tag));
+    const seenIn = new Map<string, Set<string>>();
+    for (const { m, game } of myMoves)
+      for (const t of m.tags)
+        if (TAG_INFO[t.tag]) {
+          cost.set(t.tag, (cost.get(t.tag) ?? 0) + m.win_loss);
+          seenIn.set(t.tag, (seenIn.get(t.tag) ?? new Set()).add(game));
+        }
+    const once = (tag: string) => Number(seenIn.get(tag)!.size < 2);
+    expect(o.weaknesses.map((w) => w.tag)).toEqual([...cost.entries()].sort((a, b) => once(a[0]) - once(b[0]) || b[1] - a[1]).map(([tag]) => tag));
     // Cost, not frequency: somewhere a rarer habit outranks a more common one.
     const outranks = o.weaknesses.some((w, i) => o.weaknesses.slice(i + 1).some((later) => later.occurrences > w.occurrences));
     expect(outranks).toBe(true);

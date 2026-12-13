@@ -11,6 +11,13 @@ The changes a player would notice, newest first. Each links to the study or repo
   card instead of below its fold.
 - **No extension link on phones:** phone and tablet browsers can't install Chrome extensions, so the landing page
   and the player menu only offer it on a computer.
+- **A habit has to come back:** one seen in two or more of your games now ranks above a one-off, however costly the
+  one-off was, so a single bad blunder in your first 5 games can't become your #1 habit.
+- **Time left that counts down:** once a game has been reviewed, the time left uses how fast this computer actually
+  went, instead of staying at "about 5 min left" while the games ticked by.
+- **Practice is honest about when:** a missed position comes back the next day only if it was new to you; one you'd
+  found before comes back sooner than if you'd found it, which can be a week. The wording now says "soon".
+- **Extension 0.1.1 with real icons:** the old icons were blank. Submitted to the Chrome Web Store for review.
 
 ## December 12, 2026
 

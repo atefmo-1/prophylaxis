@@ -563,7 +563,8 @@ export function overview(stored: StoredGame[], username: string, method: Overvie
         latest: example(latest[0], byId.get(latest[0].game_id)!, latest[1]),
       };
     })
-    .sort((a, b) => b.impact - a.impact);
+    // A habit is something that comes back: one seen in two or more games ranks above a one-off, however costly.
+    .sort((a, b) => Number(a.games.k < 2) - Number(b.games.k < 2) || b.impact - a.impact);
 
   const great = mine.filter((m) => m.move_class === "great").sort((a, b) => b.win_before - a.win_before);
   const pairs = games.filter((g) => g.my_accuracy !== null && g.chesscom_accuracy !== null).map((g) => ({ ours: g.my_accuracy!, chesscom: g.chesscom_accuracy! }));

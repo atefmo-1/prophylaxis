@@ -136,10 +136,10 @@ function Session({
           </h1>
           <p>
             {found === 0
-              ? "These are the positions that cost you games, so missing them at first is normal. Each one comes back tomorrow."
+              ? "These are the positions that cost you games, so missing them at first is normal. Each one comes back soon: the next day if it was new to you."
               : found === session.length
                 ? "Every one found. Each comes back just before you'd be likely to forget it: later if you found it first time, sooner if it took a few tries."
-                : "The ones you missed come back tomorrow. The ones you found come back just before you'd be likely to forget them: later if you found it first time, sooner if it took a few tries."}
+                : "The ones you missed come back soon: the next day if they were new to you. The ones you found come back just before you'd be likely to forget them: later if you found it first time, sooner if it took a few tries."}
           </p>
         </header>
         <ol className="session-recap">
@@ -189,7 +189,7 @@ function Session({
     setStep((s) => s + 1);
     setAttempt(fresh);
   };
-  // Skipping counts as a miss, so the position comes back tomorrow.
+  // Skipping counts as a miss, so the position comes back soon (the next day, if it was new).
   const skip = () => {
     setResults((r) => [...r, false]);
     recordAttempt(p.game, p.ply, gradeOf(false, false));
