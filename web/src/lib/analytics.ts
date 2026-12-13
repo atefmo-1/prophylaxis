@@ -14,8 +14,8 @@
 
 import type { Site } from "./player";
 
-/** The GoatCounter site code (https://<SITE>.goatcounter.com). Empty: nothing is counted. */
-const SITE = "atefmo";
+/** The GoatCounter site code (https://<SITE>.goatcounter.com). Empty: nothing is counted, as in the extension's build. */
+const SITE = import.meta.env.MODE === "extension" ? "" : "atefmo";
 const OFF_KEY = "coach.analytics.off";
 const LAST_KEY = "coach.analytics.lastVisit"; // the local day of the last visit, "2026-12-04"; never sent
 
@@ -73,7 +73,7 @@ function send(path: string, event: boolean) {
     }
   }
   sent = true;
-  new Image().src = `https://${SITE}.goatcounter.com/count?${params}`;
+  if (SITE) new Image().src = `https://${SITE}.goatcounter.com/count?${params}`;
 }
 let sent = false;
 

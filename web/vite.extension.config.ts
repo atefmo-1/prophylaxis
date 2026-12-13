@@ -7,6 +7,8 @@ import { defineConfig } from "vite";
 // (vite.content.config.ts) because content scripts can't load ES module chunks.
 export default defineConfig({
   root: resolve(import.meta.dirname, "extension"),
+  // lib/analytics.ts reads this to leave the counting code out of the extension altogether (its listing says no analytics).
+  mode: "extension",
   base: "./",
   publicDir: resolve(import.meta.dirname, "extension/public"),
   plugins: [
