@@ -185,6 +185,17 @@ the accuracy of reviews it already holds from their saved winning chances, so ol
 - The engine read 300k nodes per position; the site searches less deeply on most devices.
 - Under 600, ours still runs about 4 points above chess.com's.
 - chess.com's formula is private and can change.
+## Also tried, not shipped
+
+Each scored the same way (10-fold by game, here repeated twice), against 5.39 for the shipped two constants:
+
+- **Refitting the curve from engine score to winning chances** as a third constant: 5.37, within 5 points 61%.
+  Too small a gain to change the curve every other number on the site is built on.
+- **Letting that curve depend on the player's rating:** 5.20, Pearson 0.83. Not shipped: the same moves would
+  score differently for different players, and Lichess ratings run a few hundred points above chess.com's, so a
+  rating fitted on chess.com games would be wrong for Lichess players.
+- **Opening book moves** graded as perfect, or left out of the accuracy: 5.39 and 5.50 on all games, against 5.34
+  with book moves graded like any other, so they stay graded.
 """
 
 

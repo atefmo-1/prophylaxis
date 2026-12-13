@@ -1,0 +1,199 @@
+{
+ "val_blunders": 5163,
+ "held_out_blunders": 30943,
+ "held_out_games": 18593,
+ "themes": {
+  "fork": {
+   "val_cases": 610,
+   "held_out_cases": 3721,
+   "old": 0.4,
+   "best_on_val": 0.45,
+   "val_gain": 0.0033,
+   "new": 0.4,
+   "site": "rules, then the model",
+   "held_out_old": {
+    "precision": 0.792,
+    "recall": 0.966,
+    "f1": 0.871,
+    "f1_90": [
+     0.8637051732743235,
+     0.8773076231361755
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.792,
+    "recall": 0.966,
+    "f1": 0.871,
+    "f1_90": [
+     0.8637051732743235,
+     0.8773076231361755
+    ]
+   },
+   "f1_gain": 0.0,
+   "f1_gain_90": [
+    0.0,
+    0.0
+   ]
+  },
+  "discoveredAttack": {
+   "val_cases": 153,
+   "held_out_cases": 937,
+   "old": 0.4,
+   "best_on_val": 0.71,
+   "val_gain": 0.017,
+   "new": 0.71,
+   "site": "the model",
+   "held_out_old": {
+    "precision": 0.886,
+    "recall": 0.895,
+    "f1": 0.891,
+    "f1_90": [
+     0.8783531344436543,
+     0.9034936053579314
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.964,
+    "recall": 0.855,
+    "f1": 0.906,
+    "f1_90": [
+     0.8933256917381449,
+     0.91886289751143
+    ]
+   },
+   "f1_gain": 0.015,
+   "f1_gain_90": [
+    0.006,
+    0.025
+   ]
+  },
+  "hangingPiece": {
+   "val_cases": 1826,
+   "held_out_cases": 11223,
+   "old": 0.4,
+   "best_on_val": 0.61,
+   "val_gain": 0.0024,
+   "new": 0.4,
+   "site": "rules, then the model",
+   "held_out_old": {
+    "precision": 0.762,
+    "recall": 0.995,
+    "f1": 0.863,
+    "f1_90": [
+     0.859247333010116,
+     0.8668120958714399
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.762,
+    "recall": 0.995,
+    "f1": 0.863,
+    "f1_90": [
+     0.859247333010116,
+     0.8668120958714399
+    ]
+   },
+   "f1_gain": 0.0,
+   "f1_gain_90": [
+    0.0,
+    0.0
+   ]
+  },
+  "backRankMate": {
+   "val_cases": 27,
+   "held_out_cases": 182,
+   "old": 0.34,
+   "best_on_val": 0.94,
+   "val_gain": 0.0443,
+   "new": 0.94,
+   "site": "the model",
+   "held_out_old": {
+    "precision": 0.858,
+    "recall": 1.0,
+    "f1": 0.924,
+    "f1_90": [
+     0.8979407425620851,
+     0.9463958433424082
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.929,
+    "recall": 1.0,
+    "f1": 0.963,
+    "f1_90": [
+     0.9432884921632722,
+     0.9788730961288605
+    ]
+   },
+   "f1_gain": 0.039,
+   "f1_gain_90": [
+    0.024,
+    0.056
+   ]
+  },
+  "skewer": {
+   "val_cases": 59,
+   "held_out_cases": 311,
+   "old": 0.34,
+   "best_on_val": 0.67,
+   "val_gain": 0.0555,
+   "new": 0.67,
+   "site": "the model",
+   "held_out_old": {
+    "precision": 0.744,
+    "recall": 0.916,
+    "f1": 0.821,
+    "f1_90": [
+     0.7956929840194855,
+     0.8477474550573966
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.879,
+    "recall": 0.887,
+    "f1": 0.883,
+    "f1_90": [
+     0.8596692884653355,
+     0.9049955156036609
+    ]
+   },
+   "f1_gain": 0.062,
+   "f1_gain_90": [
+    0.043,
+    0.082
+   ]
+  },
+  "trappedPiece": {
+   "val_cases": 167,
+   "held_out_cases": 1070,
+   "old": 0.3,
+   "best_on_val": 0.3,
+   "val_gain": 0.0,
+   "new": 0.3,
+   "site": "the model",
+   "held_out_old": {
+    "precision": 0.794,
+    "recall": 0.739,
+    "f1": 0.766,
+    "f1_90": [
+     0.746972949708352,
+     0.7823939087828853
+    ]
+   },
+   "held_out_new": {
+    "precision": 0.794,
+    "recall": 0.739,
+    "f1": 0.766,
+    "f1_90": [
+     0.746972949708352,
+     0.7823939087828853
+    ]
+   },
+   "f1_gain": 0.0,
+   "f1_gain_90": [
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

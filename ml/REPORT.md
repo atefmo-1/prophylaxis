@@ -67,6 +67,7 @@ uv run pytest
 | `siteline` | the test half again, with the line the site's shallower search gives | 6 min |
 | `games-extra 2026-11 25000 8` | 25,000 November games; Stockfish finds the blunders (report only) | 4 h 40 min on 8 workers |
 | `real-extra 2026-11` | scores the September test half plus November, with intervals | 5 min |
+| `python -m tactics.thresholds` | picks the named themes' thresholds on the September val half and scores them on the 30,943 held-out blunders; writes them into tactics.json | 6 min |
 | `bundle` | practice puzzles into `web/public/puzzles/` | 1 min |
 
 - **Resuming.** Each step reads the previous one's output from `ml/data/` (ignored by git), so any step can be
@@ -307,6 +308,20 @@ also beat them on real blunders, with **precision of at least 0.6, on at least 2
   The site named the first seven; the last three it doesn't show. Pin was later taken off the list by the check
   by a person below, so the site now names six.
 - **Not shipped:** attraction, doubleCheck, smotheredMate, each with fewer than 20 real cases to judge them on.
+
+**Thresholds tuned on real blunders** (`python -m tactics.thresholds`; `results/thresholds.md`). The thresholds
+above were picked on puzzles. Picking each named theme's threshold on the September val half instead, and keeping
+the new one only where it adds at least 0.005 F1 there, changes three. On the 30,943 held-out blunders (September
+test half plus November, never used to choose), with 90% intervals for the gain from resampling whole games:
+
+- **skewer** 0.34 → 0.67: F1 0.82 → **0.88** (+0.043 to +0.082), precision 0.74 → 0.88
+- **backRankMate** 0.34 → 0.94: F1 0.92 → **0.96** (+0.024 to +0.056), precision 0.86 → 0.93
+- **discoveredAttack** 0.40 → 0.71: F1 0.89 → **0.91** (+0.006 to +0.025), precision 0.89 → 0.96
+- **kept:** fork and hangingPiece (the rules name most of them, so what the site shows doesn't move) and
+  trappedPiece (its puzzle threshold was already the best on val, F1 0.77).
+
+The site uses these since December 13, 2026, and re-tags saved reviews once. The other results in this section,
+`results/games-extra.md` included, were measured with the puzzle thresholds.
 
 ### On chess.com beginners
 

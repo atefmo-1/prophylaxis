@@ -4,6 +4,10 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 13, 2026
 
+- **Fewer wrong tactic names:** the model's cut-offs for skewers, discovered attacks and back-rank mates are now tuned
+  on real beginner games instead of puzzles. On 30,943 held-out blunders, a skewer the site names is right 88% of
+  the time instead of 74% (F1 0.82 → 0.88); back-rank mates 0.92 → 0.96; discovered attacks 0.89 → 0.91. Reviews
+  you already have are re-tagged once. ([the study](ml/results/thresholds.md))
 - **Accuracy closer to chess.com's:** the accuracy formula is Lichess's with two constants now fitted to chess.com's
   own numbers on 436 player-games. On games left out of the fit it's 5.4 points from chess.com's on average instead
   of 7.6, and within 5 points in 58% of games instead of 44%. A single lost point costs more than before, and one

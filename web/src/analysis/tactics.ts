@@ -14,7 +14,7 @@ import { toMove, type Tag } from "./motifs";
 import type { Line } from "./grading";
 
 export interface TacticModel {
-  /** Changes whenever the shipped model or the themes it may name do, so older reviews can be re-tagged. */
+  /** Changes whenever the shipped model, the themes it may name or their thresholds do, so older reviews can be re-tagged. */
   version: string;
   trusted: Set<string>;
   /** True once the runtime has failed to start: reviews then use the rules alone and aren't marked as tagged. */
@@ -35,7 +35,7 @@ interface Meta {
   trusted: string[];
 }
 
-/** A short, stable hash, so the version also changes when the list of themes the site names does. */
+/** A short, stable hash, so the version also changes when the themes the site names, or their thresholds, do. */
 const hash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -105,7 +105,7 @@ export async function loadTacticModel(base: string): Promise<TacticModel | null>
   };
   const k = meta.themes.length;
   return {
-    version: `${meta.version}.${hash([...meta.trusted].sort().join(","))}`,
+    version: `${meta.version}.${hash(`${[...meta.trusted].sort().join(",")}|${meta.thresholds.join(",")}`)}`,
     trusted: new Set(meta.trusted),
     get failed() {
       return failed;
