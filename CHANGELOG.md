@@ -4,6 +4,10 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 13, 2026
 
+- **Accuracy checked with the site's own engine:** the 436 player-games re-read by the same WebAssembly Stockfish the
+  site runs (lite network, 400,000 nodes, the same on every device). The accuracy visitors see is 5.3 points from
+  chess.com's on held-out games, and refitting on these numbers gives the same constants, so nothing changes.
+  ([the check](ml/results/accuracy-site-engine.md))
 - **Fewer wrong tactic names:** the model's cut-offs for skewers, discovered attacks and back-rank mates are now tuned
   on real beginner games instead of puzzles. On 30,943 held-out blunders, a skewer the site names is right 88% of
   the time instead of 74% (F1 0.82 → 0.88); back-rank mates 0.92 → 0.96; discovered attacks 0.89 → 0.91. Reviews

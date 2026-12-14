@@ -47,7 +47,8 @@ the accuracy of reviews it already holds from their saved winning chances, so ol
 
 - 436 player-games, and players who run Game Review may not be typical. Two numbers fitted on 436 is a small model,
   and the held-out scores say it isn't overfitted, but a different sample could move the constants a little.
-- The engine read 300k nodes per position; the site searches less deeply on most devices.
+- Native Stockfish at 300k nodes. The site's own engine (the lite network, 400k nodes, the same on every device) was
+  checked separately: 5.3 points held out, the same constants (results/accuracy-site-engine.md).
 - Under 600, ours still runs about 4 points above chess.com's.
 - chess.com's formula is private and can change.
 

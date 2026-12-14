@@ -1,0 +1,125 @@
+{
+ "player_games": 436,
+ "nodes": 400000,
+ "lines": 2,
+ "lichess_constants": {
+  "study_engine": {
+   "mean_absolute_difference": 7.58,
+   "mean_difference": 1.53,
+   "within_5_points": 0.438,
+   "pearson": 0.708,
+   "spearman": 0.749
+  },
+  "site_engine": {
+   "mean_absolute_difference": 7.48,
+   "mean_difference": 2.88,
+   "within_5_points": 0.436,
+   "pearson": 0.717,
+   "spearman": 0.766
+  }
+ },
+ "shipped_constants": {
+  "study_engine": {
+   "mean_absolute_difference": 5.34,
+   "mean_difference": 0.24,
+   "within_5_points": 0.58,
+   "pearson": 0.805,
+   "spearman": 0.792
+  },
+  "site_engine": {
+   "mean_absolute_difference": 5.23,
+   "mean_difference": 0.71,
+   "within_5_points": 0.592,
+   "pearson": 0.816,
+   "spearman": 0.806
+  }
+ },
+ "site_vs_study_engine": {
+  "same_player_game_mean_absolute_gap": 1.45,
+  "same_player_game_mean_gap": 0.47,
+  "pearson": 0.985
+ },
+ "by_rating": {
+  "Under 600": {
+   "n": 85,
+   "study_engine": {
+    "mean_absolute_difference": 6.36,
+    "mean_difference": 3.93,
+    "within_5_points": 0.471,
+    "pearson": 0.774,
+    "spearman": 0.757
+   },
+   "site_engine": {
+    "mean_absolute_difference": 6.4,
+    "mean_difference": 4.31,
+    "within_5_points": 0.471,
+    "pearson": 0.784,
+    "spearman": 0.776
+   }
+  },
+  "600 to 999": {
+   "n": 91,
+   "study_engine": {
+    "mean_absolute_difference": 5.06,
+    "mean_difference": 2.43,
+    "within_5_points": 0.56,
+    "pearson": 0.833,
+    "spearman": 0.829
+   },
+   "site_engine": {
+    "mean_absolute_difference": 5.06,
+    "mean_difference": 2.66,
+    "within_5_points": 0.549,
+    "pearson": 0.838,
+    "spearman": 0.839
+   }
+  },
+  "1000 to 1399": {
+   "n": 50,
+   "study_engine": {
+    "mean_absolute_difference": 4.43,
+    "mean_difference": 0.13,
+    "within_5_points": 0.68,
+    "pearson": 0.722,
+    "spearman": 0.739
+   },
+   "site_engine": {
+    "mean_absolute_difference": 4.49,
+    "mean_difference": 0.6,
+    "within_5_points": 0.64,
+    "pearson": 0.726,
+    "spearman": 0.729
+   }
+  },
+  "1400 and up": {
+   "n": 210,
+   "study_engine": {
+    "mean_absolute_difference": 5.27,
+    "mean_difference": -2.17,
+    "within_5_points": 0.61,
+    "pearson": 0.739,
+    "spearman": 0.752
+   },
+   "site_engine": {
+    "mean_absolute_difference": 5.01,
+    "mean_difference": -1.56,
+    "within_5_points": 0.648,
+    "pearson": 0.75,
+    "spearman": 0.767
+   }
+  }
+ },
+ "refitted_on_site_engine": {
+  "held_out": {
+   "mean_absolute_difference": 5.294,
+   "mean_difference": 0.456,
+   "within_5_points": 0.585,
+   "pearson": 0.812,
+   "spearman": 0.802
+  },
+  "fitted_on_all": [
+   0.06498,
+   0.07536
+  ]
+ }
+}

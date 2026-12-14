@@ -44,6 +44,7 @@ ours runs about 3 to 4 points above chess.com's.
 ## Limits
 
 - Players who run Game Review may not be typical players.
-- 300k nodes per position, as in the other studies; the site's engine searches less deeply on most devices, and the
-  Python reference more deeply (1 million nodes).
+- 300k nodes per position, as in the other studies. The site's engine is the lite network at 400k nodes, the same on
+  every device, and the Python reference searches 1 million nodes. With the site's engine the match is the same
+  (results/accuracy-site-engine.md).
 - Counts and summary statistics only. The games stay in ml/data, which git ignores.
