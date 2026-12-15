@@ -32,6 +32,9 @@ them, and every name feeds the rest of the site:
   model and the tagger when they agree (16 of 18). It accepts about half the extra tactics only the model sees,
   which puts the share of the model's names a person would accept at about 83%. Pin and trapped piece looked
   weakest.
+- **Since December 14, 2026 the site runs this model trained a little more on real mistakes** (below, "Trained on real
+  mistakes too"): puzzle macro F1 0.909, and better names on the lines the site really has. The table above is the
+  puzzle-trained model on the deeper labelling lines.
 - **Where the rules still win:** mate-in-2 (puzzles 0.998 against 0.991; real games 1.00 against 0.90). The site
   keeps the rules for mates.
 - **What changed from v1 to v2:** the model now also sees the next moves of the engine's line, which the site has
@@ -68,6 +71,8 @@ uv run pytest
 | `games-extra 2026-11 25000 8` | 25,000 November games; Stockfish finds the blunders (report only) | 4 h 40 min on 8 workers |
 | `real-extra 2026-11` | scores the September test half plus November, with intervals | 5 min |
 | `python -m tactics.thresholds` | picks the named themes' thresholds on the September val half and scores them on the 30,943 held-out blunders; writes them into tactics.json | 6 min |
+| `python -m tactics.site_lines` | reads all 36,106 real mistakes with the site's own engine file (needs node) | 40 min on 8 workers |
+| `python -m tactics.finetune cv`, `final`, `checks`, `ship`, `report` | trains the model on the September val half too, scores it once on the held-out mistakes, and ships it if it passes its rule | 15 min |
 | `bundle` | practice puzzles into `web/public/puzzles/` | 1 min |
 
 - **Resuming.** Each step reads the previous one's output from `ml/data/` (ignored by git), so any step can be
@@ -320,8 +325,22 @@ test half plus November, never used to choose), with 90% intervals for the gain 
 - **kept:** fork and hangingPiece (the rules name most of them, so what the site shows doesn't move) and
   trappedPiece (its puzzle threshold was already the best on val, F1 0.77).
 
-The site uses these since December 13, 2026, and re-tags saved reviews once. The other results in this section,
-`results/games-extra.md` included, were measured with the puzzle thresholds.
+The site used these from December 13, 2026, until the model below replaced them a day later. The other results in this
+section, `results/games-extra.md` included, were measured with the puzzle thresholds.
+
+**Trained on real mistakes too** (`python -m tactics.finetune`; `results/finetune.md`). Real mistakes aren't like
+puzzles: 35% are hanging pieces against 4% of the puzzles, and 3.2% trapped pieces against 1.1%. So the shipped model
+trains a little more on the 5,163 September val mistakes, mixed with puzzles, with the recipe and thresholds chosen by
+cross-validation inside them.
+
+- **A first version was dropped.** Trained and scored on the 1M-node labelling lines it passed its rule, but at the
+  site's node count the gain was gone and hanging pieces got worse.
+- **The version that ships** trains on the labelling line and on the line from the site's own engine file, and is
+  scored on the latter. On the 30,943 held-out mistakes the mean F1 of the six named themes goes 0.843 → **0.852**
+  (95% interval for the gain 0.004 to 0.015): fork 0.859 → 0.878, skewer 0.816 → 0.834, trappedPiece 0.716 → 0.735.
+  The other three don't move clearly. Puzzle macro F1 goes 0.914 → 0.909.
+- **The site's lines cost more than the training gains.** The puzzle-trained model's mean F1 is 0.875 on the labelling
+  lines and 0.843 on the site's.
 
 ### On chess.com beginners
 

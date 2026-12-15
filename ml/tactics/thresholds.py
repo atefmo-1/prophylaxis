@@ -93,6 +93,9 @@ def main() -> dict:
         rule = from_sets(pool.map(predict, examples, chunksize=200)).astype(bool)
     meta_path = WEB_MODELS / "tactics.json"
     meta = json.loads(meta_path.read_text())
+    if "tuned_on_real" in meta:
+        raise SystemExit("tactics.json holds the model tactics.finetune trained on these val mistakes; its thresholds "
+                         "can't be picked on them. Run `tactics export` first to go back to the puzzle-trained model.")
     # The thresholds picked on puzzles, kept so this step can be run again after it has written its own.
     puzzle = meta.get("puzzle_thresholds", meta["thresholds"])
     chosen = list(puzzle)

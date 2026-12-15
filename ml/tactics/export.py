@@ -46,9 +46,8 @@ def run(path: Path, planes: np.ndarray, batch: int = 4096) -> np.ndarray:
     ])
 
 
-def export() -> dict:
-    model, _ = cnn.load()
-    work = cnn.MODELS / "onnx"
+def to_onnx(model: torch.nn.Module, work: Path, val_planes: Planes) -> tuple[Path, Path]:
+    """The network as ONNX, in float32 and quantised to int8; returns both paths."""
     work.mkdir(parents=True, exist_ok=True)
     fp32, prep, int8 = work / "tactics-fp32.onnx", work / "tactics-prep.onnx", work / "tactics-int8.onnx"
     torch.onnx.export(
@@ -57,7 +56,6 @@ def export() -> dict:
         opset_version=17, dynamo=False,
     )
     quant_pre_process(str(fp32), str(prep))
-    val_planes = Planes("val")
     quantize_static(
         str(prep), str(int8), Reader(val_planes[:CALIBRATION]), quant_format=QuantFormat.QDQ,
         activation_type=QuantType.QUInt8, weight_type=QuantType.QInt8, per_channel=True,
@@ -65,6 +63,13 @@ def export() -> dict:
         nodes_to_exclude=[n.name for n in onnx.load(str(prep)).graph.node if n.op_type == "Sigmoid"],
     )
     onnx.checker.check_model(str(int8))
+    return fp32, int8
+
+
+def export() -> dict:
+    model, _ = cnn.load()
+    val_planes = Planes("val")
+    fp32, int8 = to_onnx(model, cnn.MODELS / "onnx", val_planes)
 
     # Thresholds are re-chosen on validation for the quantised model, since that is what ships.
     y_val, y_test = arrays("val", "labels"), arrays("test", "labels")

@@ -2,6 +2,14 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 14, 2026
+
+- **Better tactic names:** the model that names tactics now also learned from 5,163 real beginner mistakes, not only
+  puzzles. On 30,943 mistakes it never saw, read by the site's own engine, forks, skewers and trapped pieces are named
+  more accurately: a fork is right 83% of the time instead of 79%, a skewer 87% instead of 83%. Reviews you already
+  have are re-tagged once. These scores are lower than yesterday's because they use the shorter engine line the site
+  has, not the deep one the labels came from. ([the study](ml/results/finetune.md))
+
 ## December 13, 2026
 
 - **Accuracy checked with the site's own engine:** the 436 player-games re-read by the same WebAssembly Stockfish the
