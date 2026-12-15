@@ -2,6 +2,16 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 15, 2026
+
+- **Trapped pieces named much better:** on 17,654 mistakes from chess.com games the model never saw, a trapped piece the
+  site names is right 85% of the time instead of 73%, and it finds 85% of them instead of 73%. Skewers are right 93% of
+  the time instead of 89%, and discovered attacks are found 82% of the time instead of 78%. Forks are right more often (87%
+  instead of 84%) but found less often (89% instead of 93%). The model now learned from 16,501 real mistakes, most of
+  them from chess.com, and three exact checks on the engine's line work beside it. Reviews you already have are re-tagged
+  once. A first version failed one of its four conditions and was not released.
+  ([the study](ml/results/retest.md), [the version that failed](ml/results/combine.md))
+
 ## December 14, 2026
 
 - **Better tactic names:** the model that names tactics now also learned from 5,163 real beginner mistakes, not only

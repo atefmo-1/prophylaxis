@@ -25,6 +25,8 @@ from .games import OUT
 
 CACHE = DATA / "finetune" / "site-lines.jsonl"
 EXTEND_PLIES, EXTEND_NODES, EXTEND_ROUNDS = 12, NODES // 4, 4  # web/src/analysis/review.ts
+SOURCES = [OUT / "blunders.jsonl", DATA / "games-2026-11" / "blunders.jsonl", DATA / "games-chesscom" / "blunders.jsonl",
+           DATA / "games-chesscom" / "fresh-blunders.jsonl"]
 _engine: chess.engine.SimpleEngine | None = None
 
 
@@ -57,7 +59,7 @@ def load() -> dict[str, list[str]]:
 
 def main(workers: int = max(1, (os.cpu_count() or 2) - 2)) -> None:
     CACHE.parent.mkdir(parents=True, exist_ok=True)
-    examples = [json.loads(line) for path in (OUT / "blunders.jsonl", DATA / "games-2026-11" / "blunders.jsonl") for line in path.open()]
+    examples = [json.loads(line) for path in SOURCES if path.exists() for line in path.open()]
     done = load()
     todo = [ex for ex in examples if ex["id"] not in done]
     print(f"{len(done)} lines read, {len(todo)} to go", flush=True)

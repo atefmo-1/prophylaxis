@@ -1,0 +1,1289 @@
+{
+ "final": {
+  "recipe": {
+   "lr": 0.0003,
+   "real_share": 0.25,
+   "passes": 6,
+   "alpha": 0.8
+  },
+  "trained_on": 16501,
+  "from_lichess": 5163,
+  "tests": {
+   "chess_com": {
+    "mistakes": 7704,
+    "games": 4738,
+    "mean_f1": {
+     "old": 0.8535,
+     "new": 0.8833
+    },
+    "mean_f1_gain_95": [
+     0.0189,
+     0.041
+    ],
+    "themes": {
+     "fork": {
+      "old": {
+       "precision": 0.809,
+       "recall": 0.896,
+       "f1": 0.8505,
+       "cases": 943
+      },
+      "new": {
+       "precision": 0.851,
+       "recall": 0.863,
+       "f1": 0.8573,
+       "cases": 943
+      },
+      "f1_gain_95": [
+       -0.0026,
+       0.0161
+      ]
+     },
+     "discoveredAttack": {
+      "old": {
+       "precision": 0.861,
+       "recall": 0.759,
+       "f1": 0.8065,
+       "cases": 228
+      },
+      "new": {
+       "precision": 0.822,
+       "recall": 0.851,
+       "f1": 0.8362,
+       "cases": 228
+      },
+      "f1_gain_95": [
+       -0.0007,
+       0.0616
+      ]
+     },
+     "hangingPiece": {
+      "old": {
+       "precision": 0.786,
+       "recall": 0.988,
+       "f1": 0.8757,
+       "cases": 2592
+      },
+      "new": {
+       "precision": 0.781,
+       "recall": 0.993,
+       "f1": 0.8747,
+       "cases": 2592
+      },
+      "f1_gain_95": [
+       -0.0031,
+       0.0011
+      ]
+     },
+     "backRankMate": {
+      "old": {
+       "precision": 0.98,
+       "recall": 0.961,
+       "f1": 0.9703,
+       "cases": 51
+      },
+      "new": {
+       "precision": 1.0,
+       "recall": 0.961,
+       "f1": 0.98,
+       "cases": 51
+      },
+      "f1_gain_95": [
+       -0.0247,
+       0.0476
+      ]
+     },
+     "skewer": {
+      "old": {
+       "precision": 0.913,
+       "recall": 0.832,
+       "f1": 0.8705,
+       "cases": 101
+      },
+      "new": {
+       "precision": 0.905,
+       "recall": 0.851,
+       "f1": 0.8776,
+       "cases": 101
+      },
+      "f1_gain_95": [
+       -0.0208,
+       0.0352
+      ]
+     },
+     "trappedPiece": {
+      "old": {
+       "precision": 0.792,
+       "recall": 0.708,
+       "f1": 0.7474,
+       "cases": 301
+      },
+      "new": {
+       "precision": 0.884,
+       "recall": 0.864,
+       "f1": 0.8739,
+       "cases": 301
+      },
+      "f1_gain_95": [
+       0.0895,
+       0.1658
+      ]
+     }
+    }
+   },
+   "lichess": {
+    "mistakes": 30943,
+    "games": 18593,
+    "mean_f1": {
+     "old": 0.8524,
+     "new": 0.8859
+    },
+    "mean_f1_gain_95": [
+     0.0275,
+     0.04
+    ],
+    "themes": {
+     "fork": {
+      "old": {
+       "precision": 0.833,
+       "recall": 0.927,
+       "f1": 0.8776,
+       "cases": 3721
+      },
+      "new": {
+       "precision": 0.873,
+       "recall": 0.887,
+       "f1": 0.8799,
+       "cases": 3721
+      },
+      "f1_gain_95": [
+       -0.0028,
+       0.0071
+      ]
+     },
+     "discoveredAttack": {
+      "old": {
+       "precision": 0.891,
+       "recall": 0.776,
+       "f1": 0.8294,
+       "cases": 937
+      },
+      "new": {
+       "precision": 0.88,
+       "recall": 0.878,
+       "f1": 0.8793,
+       "cases": 937
+      },
+      "f1_gain_95": [
+       0.0361,
+       0.0643
+      ]
+     },
+     "hangingPiece": {
+      "old": {
+       "precision": 0.777,
+       "recall": 0.988,
+       "f1": 0.8696,
+       "cases": 11223
+      },
+      "new": {
+       "precision": 0.775,
+       "recall": 0.994,
+       "f1": 0.8706,
+       "cases": 11223
+      },
+      "f1_gain_95": [
+       0.0002,
+       0.002
+      ]
+     },
+     "backRankMate": {
+      "old": {
+       "precision": 0.989,
+       "recall": 0.951,
+       "f1": 0.9692,
+       "cases": 182
+      },
+      "new": {
+       "precision": 1.0,
+       "recall": 0.929,
+       "f1": 0.963,
+       "cases": 182
+      },
+      "f1_gain_95": [
+       -0.0263,
+       0.0129
+      ]
+     },
+     "skewer": {
+      "old": {
+       "precision": 0.873,
+       "recall": 0.797,
+       "f1": 0.8336,
+       "cases": 311
+      },
+      "new": {
+       "precision": 0.908,
+       "recall": 0.83,
+       "f1": 0.8672,
+       "cases": 311
+      },
+      "f1_gain_95": [
+       0.0155,
+       0.0529
+      ]
+     },
+     "trappedPiece": {
+      "old": {
+       "precision": 0.768,
+       "recall": 0.705,
+       "f1": 0.7349,
+       "cases": 1070
+      },
+      "new": {
+       "precision": 0.84,
+       "recall": 0.871,
+       "f1": 0.8554,
+       "cases": 1070
+      },
+      "f1_gain_95": [
+       0.1014,
+       0.1419
+      ]
+     }
+    }
+   }
+  },
+  "earlier_round_on_chess_com": {
+   "mistakes": 7704,
+   "games": 4738,
+   "mean_f1": {
+    "old": 0.8375,
+    "new": 0.8535
+   },
+   "mean_f1_gain_95": [
+    0.0045,
+    0.0284
+   ],
+   "themes": {
+    "fork": {
+     "old": {
+      "precision": 0.774,
+      "recall": 0.917,
+      "f1": 0.8398,
+      "cases": 943
+     },
+     "new": {
+      "precision": 0.809,
+      "recall": 0.896,
+      "f1": 0.8505,
+      "cases": 943
+     },
+     "f1_gain_95": [
+      0.0026,
+      0.0191
+     ]
+    },
+    "discoveredAttack": {
+     "old": {
+      "precision": 0.866,
+      "recall": 0.768,
+      "f1": 0.814,
+      "cases": 228
+     },
+     "new": {
+      "precision": 0.861,
+      "recall": 0.759,
+      "f1": 0.8065,
+      "cases": 228
+     },
+     "f1_gain_95": [
+      -0.0262,
+      0.0106
+     ]
+    },
+    "hangingPiece": {
+     "old": {
+      "precision": 0.786,
+      "recall": 0.988,
+      "f1": 0.8755,
+      "cases": 2592
+     },
+     "new": {
+      "precision": 0.786,
+      "recall": 0.988,
+      "f1": 0.8757,
+      "cases": 2592
+     },
+     "f1_gain_95": [
+      -0.0018,
+      0.0023
+     ]
+    },
+    "backRankMate": {
+     "old": {
+      "precision": 0.836,
+      "recall": 1.0,
+      "f1": 0.9107,
+      "cases": 51
+     },
+     "new": {
+      "precision": 0.98,
+      "recall": 0.961,
+      "f1": 0.9703,
+      "cases": 51
+     },
+     "f1_gain_95": [
+      0.0034,
+      0.1223
+     ]
+    },
+    "skewer": {
+     "old": {
+      "precision": 0.901,
+      "recall": 0.812,
+      "f1": 0.8542,
+      "cases": 101
+     },
+     "new": {
+      "precision": 0.913,
+      "recall": 0.832,
+      "f1": 0.8705,
+      "cases": 101
+     },
+     "f1_gain_95": [
+      -0.0041,
+      0.0398
+     ]
+    },
+    "trappedPiece": {
+     "old": {
+      "precision": 0.771,
+      "recall": 0.694,
+      "f1": 0.7308,
+      "cases": 301
+     },
+     "new": {
+      "precision": 0.792,
+      "recall": 0.708,
+      "f1": 0.7474,
+      "cases": 301
+     },
+     "f1_gain_95": [
+      -0.0089,
+      0.0413
+     ]
+    }
+   }
+  },
+  "chess_com_new_positions": {
+   "mistakes": 7539,
+   "games": 4645,
+   "mean_f1": {
+    "old": 0.8506,
+    "new": 0.8805
+   },
+   "mean_f1_gain_95": [
+    0.0186,
+    0.0412
+   ],
+   "themes": {
+    "fork": {
+     "old": {
+      "precision": 0.802,
+      "recall": 0.891,
+      "f1": 0.844,
+      "cases": 899
+     },
+     "new": {
+      "precision": 0.845,
+      "recall": 0.858,
+      "f1": 0.8515,
+      "cases": 899
+     },
+     "f1_gain_95": [
+      -0.0021,
+      0.0171
+     ]
+    },
+    "discoveredAttack": {
+     "old": {
+      "precision": 0.857,
+      "recall": 0.753,
+      "f1": 0.8019,
+      "cases": 223
+     },
+     "new": {
+      "precision": 0.818,
+      "recall": 0.848,
+      "f1": 0.8326,
+      "cases": 223
+     },
+     "f1_gain_95": [
+      0.0003,
+      0.0627
+     ]
+    },
+    "hangingPiece": {
+     "old": {
+      "precision": 0.784,
+      "recall": 0.987,
+      "f1": 0.8738,
+      "cases": 2535
+     },
+     "new": {
+      "precision": 0.778,
+      "recall": 0.993,
+      "f1": 0.8728,
+      "cases": 2535
+     },
+     "f1_gain_95": [
+      -0.0032,
+      0.0011
+     ]
+    },
+    "backRankMate": {
+     "old": {
+      "precision": 0.98,
+      "recall": 0.961,
+      "f1": 0.9703,
+      "cases": 51
+     },
+     "new": {
+      "precision": 1.0,
+      "recall": 0.961,
+      "f1": 0.98,
+      "cases": 51
+     },
+     "f1_gain_95": [
+      -0.0245,
+      0.0469
+     ]
+    },
+    "skewer": {
+     "old": {
+      "precision": 0.913,
+      "recall": 0.832,
+      "f1": 0.8705,
+      "cases": 101
+     },
+     "new": {
+      "precision": 0.905,
+      "recall": 0.851,
+      "f1": 0.8776,
+      "cases": 101
+     },
+     "f1_gain_95": [
+      -0.0197,
+      0.0358
+     ]
+    },
+    "trappedPiece": {
+     "old": {
+      "precision": 0.785,
+      "recall": 0.706,
+      "f1": 0.7432,
+      "cases": 289
+     },
+     "new": {
+      "precision": 0.879,
+      "recall": 0.858,
+      "f1": 0.8687,
+      "cases": 289
+     },
+     "f1_gain_95": [
+      0.0856,
+      0.1664
+     ]
+    }
+   }
+  },
+  "puzzles": {
+   "puzzle_trained": {
+    "macro_f1": 0.9143,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.9915,
+     "fork": 0.955,
+     "pin": 0.8339,
+     "discoveredAttack": 0.9297,
+     "deflection": 0.8976,
+     "hangingPiece": 0.8554,
+     "attraction": 0.9211,
+     "backRankMate": 0.9883,
+     "promotion": 0.9061,
+     "skewer": 0.9376,
+     "trappedPiece": 0.7904,
+     "capturingDefender": 0.7914,
+     "doubleCheck": 0.9286,
+     "smotheredMate": 0.991
+    }
+   },
+   "live": {
+    "macro_f1": 0.9091,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.991,
+     "fork": 0.9516,
+     "pin": 0.8259,
+     "discoveredAttack": 0.9244,
+     "deflection": 0.8901,
+     "hangingPiece": 0.8455,
+     "attraction": 0.9151,
+     "backRankMate": 0.9866,
+     "promotion": 0.9038,
+     "skewer": 0.9355,
+     "trappedPiece": 0.7783,
+     "capturingDefender": 0.7804,
+     "doubleCheck": 0.9209,
+     "smotheredMate": 0.99
+    }
+   },
+   "new": {
+    "macro_f1": 0.913,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.9915,
+     "fork": 0.9531,
+     "pin": 0.8325,
+     "discoveredAttack": 0.9295,
+     "deflection": 0.8962,
+     "hangingPiece": 0.8516,
+     "attraction": 0.92,
+     "backRankMate": 0.988,
+     "promotion": 0.9063,
+     "skewer": 0.9369,
+     "trappedPiece": 0.7877,
+     "capturingDefender": 0.7862,
+     "doubleCheck": 0.9271,
+     "smotheredMate": 0.9913
+    }
+   }
+  },
+  "thresholds": [
+   0.05,
+   0.35,
+   0.92,
+   0.4,
+   0.98,
+   0.4,
+   0.48,
+   0.35,
+   0.99,
+   0.4,
+   0.99,
+   0.94,
+   0.45,
+   0.3,
+   0.26
+  ],
+  "floors": {
+   "trappedPiece": 0.0,
+   "skewer": 0.1,
+   "discoveredAttack": 0.02
+  },
+  "rule": {
+   "chess_com_mean_gain_above_zero": true,
+   "no_theme_loses_0.01_f1": true,
+   "no_theme_loses_0.03_precision": false,
+   "puzzles_within_0.003": true
+  },
+  "passes": false
+ },
+ "cv": {
+  "live": {
+   "mean_f1": 0.8418,
+   "themes": {
+    "fork": {
+     "precision": 0.837,
+     "recall": 0.917,
+     "f1": 0.8751,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.864,
+     "recall": 0.736,
+     "f1": 0.7948,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.769,
+     "recall": 0.987,
+     "f1": 0.8646,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.973,
+     "recall": 0.934,
+     "f1": 0.953,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.882,
+     "recall": 0.825,
+     "f1": 0.8524,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.755,
+     "recall": 0.672,
+     "f1": 0.7112,
+     "cases": 586
+    }
+   },
+   "mistakes": 16501,
+   "from_lichess": 5163
+  },
+  "puzzle_trained": {
+   "puzzle_val": 0.9165
+  },
+  "lr0.001-real0.25-passes3-alpha0.4": {
+   "recipe": [
+    0.001,
+    0.25,
+    3,
+    0.4
+   ],
+   "mean_f1": 0.8766,
+   "mean_f1_model_only": 0.8415,
+   "puzzle_val": 0.916,
+   "themes": {
+    "fork": {
+     "precision": 0.827,
+     "recall": 0.916,
+     "f1": 0.8689,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.857,
+     "recall": 0.834,
+     "f1": 0.8453,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.767,
+     "recall": 0.993,
+     "f1": 0.8658,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.961,
+     "recall": 0.961,
+     "f1": 0.9605,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.89,
+     "recall": 0.857,
+     "f1": 0.8732,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.852,
+     "f1": 0.8458,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes3-alpha0.6": {
+   "recipe": [
+    0.001,
+    0.25,
+    3,
+    0.6
+   ],
+   "mean_f1": 0.8756,
+   "mean_f1_model_only": 0.8422,
+   "puzzle_val": 0.915,
+   "themes": {
+    "fork": {
+     "precision": 0.867,
+     "recall": 0.878,
+     "f1": 0.8727,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.855,
+     "recall": 0.834,
+     "f1": 0.8445,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.769,
+     "recall": 0.989,
+     "f1": 0.8656,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.973,
+     "recall": 0.934,
+     "f1": 0.953,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.882,
+     "recall": 0.862,
+     "f1": 0.8718,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.852,
+     "f1": 0.8458,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.05,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes3-alpha0.8": {
+   "recipe": [
+    0.001,
+    0.25,
+    3,
+    0.8
+   ],
+   "mean_f1": 0.8772,
+   "mean_f1_model_only": 0.8443,
+   "puzzle_val": 0.9134,
+   "themes": {
+    "fork": {
+     "precision": 0.867,
+     "recall": 0.887,
+     "f1": 0.8766,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.855,
+     "recall": 0.834,
+     "f1": 0.8445,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.768,
+     "recall": 0.991,
+     "f1": 0.8654,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 1.0,
+     "recall": 0.921,
+     "f1": 0.9589,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.882,
+     "recall": 0.862,
+     "f1": 0.8718,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.852,
+     "f1": 0.8458,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.05,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes3-alpha1.0": {
+   "recipe": [
+    0.001,
+    0.25,
+    3,
+    1.0
+   ],
+   "mean_f1": 0.8798,
+   "mean_f1_model_only": 0.8479,
+   "puzzle_val": 0.9114,
+   "themes": {
+    "fork": {
+     "precision": 0.865,
+     "recall": 0.897,
+     "f1": 0.8806,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.86,
+     "recall": 0.823,
+     "f1": 0.8411,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.769,
+     "recall": 0.989,
+     "f1": 0.8653,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.974,
+     "recall": 0.974,
+     "f1": 0.9737,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.894,
+     "recall": 0.853,
+     "f1": 0.8726,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.852,
+     "f1": 0.8458,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.05
+   }
+  },
+  "lr0.001-real0.25-passes6-alpha0.4": {
+   "recipe": [
+    0.001,
+    0.25,
+    6,
+    0.4
+   ],
+   "mean_f1": 0.8753,
+   "mean_f1_model_only": 0.841,
+   "puzzle_val": 0.9159,
+   "themes": {
+    "fork": {
+     "precision": 0.827,
+     "recall": 0.915,
+     "f1": 0.8691,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.86,
+     "recall": 0.832,
+     "f1": 0.8458,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.768,
+     "recall": 0.992,
+     "f1": 0.8659,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.96,
+     "recall": 0.947,
+     "f1": 0.9536,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.894,
+     "recall": 0.853,
+     "f1": 0.8726,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.85,
+     "f1": 0.8448,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes6-alpha0.6": {
+   "recipe": [
+    0.001,
+    0.25,
+    6,
+    0.6
+   ],
+   "mean_f1": 0.8759,
+   "mean_f1_model_only": 0.8434,
+   "puzzle_val": 0.9147,
+   "themes": {
+    "fork": {
+     "precision": 0.867,
+     "recall": 0.884,
+     "f1": 0.8758,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.856,
+     "recall": 0.832,
+     "f1": 0.8442,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.768,
+     "recall": 0.992,
+     "f1": 0.8658,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.937,
+     "recall": 0.974,
+     "f1": 0.9548,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.91,
+     "recall": 0.834,
+     "f1": 0.8702,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.85,
+     "f1": 0.8448,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.3,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes6-alpha0.8": {
+   "recipe": [
+    0.001,
+    0.25,
+    6,
+    0.8
+   ],
+   "mean_f1": 0.8806,
+   "mean_f1_model_only": 0.848,
+   "puzzle_val": 0.9133,
+   "themes": {
+    "fork": {
+     "precision": 0.873,
+     "recall": 0.886,
+     "f1": 0.8793,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.854,
+     "recall": 0.831,
+     "f1": 0.8423,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.768,
+     "recall": 0.991,
+     "f1": 0.8654,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 1.0,
+     "recall": 0.961,
+     "f1": 0.9799,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.882,
+     "recall": 0.862,
+     "f1": 0.8718,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.85,
+     "f1": 0.8448,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.05,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.001-real0.25-passes6-alpha1.0": {
+   "recipe": [
+    0.001,
+    0.25,
+    6,
+    1.0
+   ],
+   "mean_f1": 0.8794,
+   "mean_f1_model_only": 0.8452,
+   "puzzle_val": 0.9115,
+   "themes": {
+    "fork": {
+     "precision": 0.865,
+     "recall": 0.902,
+     "f1": 0.8832,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.864,
+     "recall": 0.819,
+     "f1": 0.8413,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.769,
+     "recall": 0.989,
+     "f1": 0.8652,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 1.0,
+     "recall": 0.934,
+     "f1": 0.966,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.89,
+     "recall": 0.862,
+     "f1": 0.8759,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.84,
+     "recall": 0.85,
+     "f1": 0.8448,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.05,
+    "discoveredAttack": 0.05
+   }
+  },
+  "lr0.0003-real0.25-passes6-alpha0.4": {
+   "recipe": [
+    0.0003,
+    0.25,
+    6,
+    0.4
+   ],
+   "mean_f1": 0.8742,
+   "mean_f1_model_only": 0.8394,
+   "puzzle_val": 0.9165,
+   "themes": {
+    "fork": {
+     "precision": 0.827,
+     "recall": 0.916,
+     "f1": 0.8689,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.857,
+     "recall": 0.834,
+     "f1": 0.8453,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.767,
+     "recall": 0.992,
+     "f1": 0.8655,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.936,
+     "recall": 0.961,
+     "f1": 0.9481,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.894,
+     "recall": 0.853,
+     "f1": 0.8726,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.839,
+     "recall": 0.852,
+     "f1": 0.845,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.0003-real0.25-passes6-alpha0.6": {
+   "recipe": [
+    0.0003,
+    0.25,
+    6,
+    0.6
+   ],
+   "mean_f1": 0.8751,
+   "mean_f1_model_only": 0.8416,
+   "puzzle_val": 0.9159,
+   "themes": {
+    "fork": {
+     "precision": 0.827,
+     "recall": 0.923,
+     "f1": 0.8728,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.857,
+     "recall": 0.834,
+     "f1": 0.8453,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.768,
+     "recall": 0.992,
+     "f1": 0.8655,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.915,
+     "recall": 0.987,
+     "f1": 0.9494,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.894,
+     "recall": 0.853,
+     "f1": 0.8726,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.839,
+     "recall": 0.852,
+     "f1": 0.845,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.0003-real0.25-passes6-alpha0.8": {
+   "recipe": [
+    0.0003,
+    0.25,
+    6,
+    0.8
+   ],
+   "mean_f1": 0.8772,
+   "mean_f1_model_only": 0.8441,
+   "puzzle_val": 0.9152,
+   "themes": {
+    "fork": {
+     "precision": 0.87,
+     "recall": 0.885,
+     "f1": 0.8775,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.858,
+     "recall": 0.834,
+     "f1": 0.8461,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.767,
+     "recall": 0.992,
+     "f1": 0.8651,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.948,
+     "recall": 0.961,
+     "f1": 0.9542,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.894,
+     "recall": 0.857,
+     "f1": 0.8753,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.839,
+     "recall": 0.852,
+     "f1": 0.845,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  },
+  "lr0.0003-real0.25-passes6-alpha1.0": {
+   "recipe": [
+    0.0003,
+    0.25,
+    6,
+    1.0
+   ],
+   "mean_f1": 0.8801,
+   "mean_f1_model_only": 0.848,
+   "puzzle_val": 0.9141,
+   "themes": {
+    "fork": {
+     "precision": 0.865,
+     "recall": 0.898,
+     "f1": 0.8811,
+     "cases": 1998
+    },
+    "discoveredAttack": {
+     "precision": 0.857,
+     "recall": 0.834,
+     "f1": 0.8453,
+     "cases": 537
+    },
+    "hangingPiece": {
+     "precision": 0.766,
+     "recall": 0.992,
+     "f1": 0.8647,
+     "cases": 5591
+    },
+    "backRankMate": {
+     "precision": 0.973,
+     "recall": 0.961,
+     "f1": 0.9669,
+     "cases": 76
+    },
+    "skewer": {
+     "precision": 0.899,
+     "recall": 0.857,
+     "f1": 0.8774,
+     "cases": 217
+    },
+    "trappedPiece": {
+     "precision": 0.839,
+     "recall": 0.852,
+     "f1": 0.845,
+     "cases": 586
+    }
+   },
+   "floors": {
+    "trappedPiece": 0.0,
+    "skewer": 0.1,
+    "discoveredAttack": 0.02
+   }
+  }
+ }
+}

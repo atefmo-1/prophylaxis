@@ -23,7 +23,11 @@ cases.forEach((f, i) => {
 const out = await session.run({ planes: new ort.Tensor("float32", planes, [cases.length, PLANES, 8, 8]) });
 const probs = out.probabilities.data as Float32Array;
 const k = cases[0].probabilities!.length;
-const { thresholds } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../public/models/tactics.json"), "utf8")) as { thresholds: number[] };
+const { thresholds, themes, floors = {} } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../public/models/tactics.json"), "utf8")) as {
+  thresholds: number[];
+  themes: string[];
+  floors?: Record<string, number>;
+};
 // Native and WebAssembly int8 kernels may round an intermediate value differently, so compare what the site
 // acts on: the yes/no per theme at the shipped thresholds.
 let worst = 0;
@@ -32,7 +36,8 @@ cases.forEach((f, i) =>
   f.probabilities!.forEach((p, j) => {
     const q = probs[i * k + j];
     worst = Math.max(worst, Math.abs(p - q));
-    if (p >= thresholds[j] !== q >= thresholds[j]) flips++;
+    const floor = floors[themes[j]] ?? thresholds[j]; // the lower cut-off, where an exact rule can also name the theme
+    if (p >= thresholds[j] !== q >= thresholds[j] || p >= floor !== q >= floor) flips++;
   }),
 );
 console.log(`${cases.length} positions: ${flips} of ${cases.length * k} theme decisions differ, largest probability difference ${worst.toFixed(4)}`);

@@ -1,0 +1,524 @@
+{
+ "retest": {
+  "recipe": {
+   "lr": 0.0003,
+   "real_share": 0.25,
+   "passes": 6,
+   "alpha": 0.8
+  },
+  "trained_on": 16501,
+  "from_lichess": 5163,
+  "tests": {
+   "chess_com": {
+    "mistakes": 17654,
+    "games": 11094,
+    "mean_f1": {
+     "old": 0.8519,
+     "new": 0.8848
+    },
+    "mean_f1_gain_95": [
+     0.0258,
+     0.0399
+    ],
+    "themes": {
+     "fork": {
+      "old": {
+       "precision": 0.837,
+       "recall": 0.928,
+       "f1": 0.8802,
+       "cases": 2230
+      },
+      "new": {
+       "precision": 0.874,
+       "recall": 0.888,
+       "f1": 0.8808,
+       "cases": 2230
+      },
+      "f1_gain_95": [
+       -0.0056,
+       0.0066
+      ]
+     },
+     "discoveredAttack": {
+      "old": {
+       "precision": 0.86,
+       "recall": 0.78,
+       "f1": 0.8178,
+       "cases": 590
+      },
+      "new": {
+       "precision": 0.872,
+       "recall": 0.822,
+       "f1": 0.8464,
+       "cases": 590
+      },
+      "f1_gain_95": [
+       0.0154,
+       0.0438
+      ]
+     },
+     "hangingPiece": {
+      "old": {
+       "precision": 0.777,
+       "recall": 0.986,
+       "f1": 0.8696,
+       "cases": 5671
+      },
+      "new": {
+       "precision": 0.773,
+       "recall": 0.992,
+       "f1": 0.8686,
+       "cases": 5671
+      },
+      "f1_gain_95": [
+       -0.0024,
+       0.0004
+      ]
+     },
+     "backRankMate": {
+      "old": {
+       "precision": 1.0,
+       "recall": 0.945,
+       "f1": 0.9717,
+       "cases": 109
+      },
+      "new": {
+       "precision": 1.0,
+       "recall": 0.963,
+       "f1": 0.9813,
+       "cases": 109
+      },
+      "f1_gain_95": [
+       -0.0139,
+       0.0337
+      ]
+     },
+     "skewer": {
+      "old": {
+       "precision": 0.888,
+       "recall": 0.802,
+       "f1": 0.8432,
+       "cases": 258
+      },
+      "new": {
+       "precision": 0.931,
+       "recall": 0.837,
+       "f1": 0.8816,
+       "cases": 258
+      },
+      "f1_gain_95": [
+       0.0177,
+       0.0597
+      ]
+     },
+     "trappedPiece": {
+      "old": {
+       "precision": 0.732,
+       "recall": 0.726,
+       "f1": 0.7288,
+       "cases": 598
+      },
+      "new": {
+       "precision": 0.847,
+       "recall": 0.853,
+       "f1": 0.85,
+       "cases": 598
+      },
+      "f1_gain_95": [
+       0.0964,
+       0.1476
+      ]
+     }
+    }
+   },
+   "chess_com_new_positions": {
+    "mistakes": 17323,
+    "games": 10909,
+    "mean_f1": {
+     "old": 0.8507,
+     "new": 0.8835
+    },
+    "mean_f1_gain_95": [
+     0.0254,
+     0.0399
+    ],
+    "themes": {
+     "fork": {
+      "old": {
+       "precision": 0.834,
+       "recall": 0.926,
+       "f1": 0.8773,
+       "cases": 2155
+      },
+      "new": {
+       "precision": 0.871,
+       "recall": 0.886,
+       "f1": 0.8785,
+       "cases": 2155
+      },
+      "f1_gain_95": [
+       -0.0051,
+       0.0075
+      ]
+     },
+     "discoveredAttack": {
+      "old": {
+       "precision": 0.858,
+       "recall": 0.777,
+       "f1": 0.8155,
+       "cases": 583
+      },
+      "new": {
+       "precision": 0.871,
+       "recall": 0.82,
+       "f1": 0.8445,
+       "cases": 583
+      },
+      "f1_gain_95": [
+       0.0146,
+       0.0428
+      ]
+     },
+     "hangingPiece": {
+      "old": {
+       "precision": 0.774,
+       "recall": 0.986,
+       "f1": 0.8675,
+       "cases": 5549
+      },
+      "new": {
+       "precision": 0.77,
+       "recall": 0.992,
+       "f1": 0.8665,
+       "cases": 5549
+      },
+      "f1_gain_95": [
+       -0.0024,
+       0.0005
+      ]
+     },
+     "backRankMate": {
+      "old": {
+       "precision": 1.0,
+       "recall": 0.945,
+       "f1": 0.9717,
+       "cases": 109
+      },
+      "new": {
+       "precision": 1.0,
+       "recall": 0.963,
+       "f1": 0.9813,
+       "cases": 109
+      },
+      "f1_gain_95": [
+       -0.0133,
+       0.0333
+      ]
+     },
+     "skewer": {
+      "old": {
+       "precision": 0.888,
+       "recall": 0.802,
+       "f1": 0.8432,
+       "cases": 258
+      },
+      "new": {
+       "precision": 0.931,
+       "recall": 0.837,
+       "f1": 0.8816,
+       "cases": 258
+      },
+      "f1_gain_95": [
+       0.0172,
+       0.0609
+      ]
+     },
+     "trappedPiece": {
+      "old": {
+       "precision": 0.731,
+       "recall": 0.727,
+       "f1": 0.7292,
+       "cases": 572
+      },
+      "new": {
+       "precision": 0.848,
+       "recall": 0.85,
+       "f1": 0.8489,
+       "cases": 572
+      },
+      "f1_gain_95": [
+       0.0922,
+       0.1461
+      ]
+     }
+    }
+   },
+   "lichess": {
+    "mistakes": 30943,
+    "games": 18593,
+    "mean_f1": {
+     "old": 0.8524,
+     "new": 0.884
+    },
+    "mean_f1_gain_95": [
+     0.0258,
+     0.0378
+    ],
+    "themes": {
+     "fork": {
+      "old": {
+       "precision": 0.833,
+       "recall": 0.927,
+       "f1": 0.8776,
+       "cases": 3721
+      },
+      "new": {
+       "precision": 0.873,
+       "recall": 0.887,
+       "f1": 0.8799,
+       "cases": 3721
+      },
+      "f1_gain_95": [
+       -0.0028,
+       0.0071
+      ]
+     },
+     "discoveredAttack": {
+      "old": {
+       "precision": 0.891,
+       "recall": 0.776,
+       "f1": 0.8294,
+       "cases": 937
+      },
+      "new": {
+       "precision": 0.902,
+       "recall": 0.836,
+       "f1": 0.8676,
+       "cases": 937
+      },
+      "f1_gain_95": [
+       0.0269,
+       0.0497
+      ]
+     },
+     "hangingPiece": {
+      "old": {
+       "precision": 0.777,
+       "recall": 0.988,
+       "f1": 0.8696,
+       "cases": 11223
+      },
+      "new": {
+       "precision": 0.775,
+       "recall": 0.994,
+       "f1": 0.8706,
+       "cases": 11223
+      },
+      "f1_gain_95": [
+       0.0002,
+       0.002
+      ]
+     },
+     "backRankMate": {
+      "old": {
+       "precision": 0.989,
+       "recall": 0.951,
+       "f1": 0.9692,
+       "cases": 182
+      },
+      "new": {
+       "precision": 1.0,
+       "recall": 0.929,
+       "f1": 0.963,
+       "cases": 182
+      },
+      "f1_gain_95": [
+       -0.0263,
+       0.0129
+      ]
+     },
+     "skewer": {
+      "old": {
+       "precision": 0.873,
+       "recall": 0.797,
+       "f1": 0.8336,
+       "cases": 311
+      },
+      "new": {
+       "precision": 0.908,
+       "recall": 0.83,
+       "f1": 0.8672,
+       "cases": 311
+      },
+      "f1_gain_95": [
+       0.0155,
+       0.0529
+      ]
+     },
+     "trappedPiece": {
+      "old": {
+       "precision": 0.768,
+       "recall": 0.705,
+       "f1": 0.7349,
+       "cases": 1070
+      },
+      "new": {
+       "precision": 0.84,
+       "recall": 0.871,
+       "f1": 0.8554,
+       "cases": 1070
+      },
+      "f1_gain_95": [
+       0.1014,
+       0.1419
+      ]
+     }
+    }
+   }
+  },
+  "puzzles": {
+   "puzzle_trained": {
+    "macro_f1": 0.9143,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.9915,
+     "fork": 0.955,
+     "pin": 0.8339,
+     "discoveredAttack": 0.9297,
+     "deflection": 0.8976,
+     "hangingPiece": 0.8554,
+     "attraction": 0.9211,
+     "backRankMate": 0.9883,
+     "promotion": 0.9061,
+     "skewer": 0.9376,
+     "trappedPiece": 0.7904,
+     "capturingDefender": 0.7914,
+     "doubleCheck": 0.9286,
+     "smotheredMate": 0.991
+    }
+   },
+   "live": {
+    "macro_f1": 0.9091,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.991,
+     "fork": 0.9516,
+     "pin": 0.8259,
+     "discoveredAttack": 0.9244,
+     "deflection": 0.8901,
+     "hangingPiece": 0.8455,
+     "attraction": 0.9151,
+     "backRankMate": 0.9866,
+     "promotion": 0.9038,
+     "skewer": 0.9355,
+     "trappedPiece": 0.7783,
+     "capturingDefender": 0.7804,
+     "doubleCheck": 0.9209,
+     "smotheredMate": 0.99
+    }
+   },
+   "new": {
+    "macro_f1": 0.913,
+    "themes": {
+     "mateIn1": 0.9975,
+     "mateIn2": 0.9915,
+     "fork": 0.9531,
+     "pin": 0.8325,
+     "discoveredAttack": 0.9295,
+     "deflection": 0.8962,
+     "hangingPiece": 0.8516,
+     "attraction": 0.92,
+     "backRankMate": 0.988,
+     "promotion": 0.9063,
+     "skewer": 0.9369,
+     "trappedPiece": 0.7877,
+     "capturingDefender": 0.7862,
+     "doubleCheck": 0.9271,
+     "smotheredMate": 0.9913
+    }
+   }
+  },
+  "thresholds": [
+   0.05,
+   0.35,
+   0.92,
+   0.4,
+   0.98,
+   0.4,
+   0.48,
+   0.35,
+   0.99,
+   0.4,
+   0.99,
+   0.94,
+   0.45,
+   0.3,
+   0.26
+  ],
+  "floors": {
+   "trappedPiece": 0.0,
+   "skewer": 0.1,
+   "discoveredAttack": 0.25
+  },
+  "rule": {
+   "chess_com_mean_gain_above_zero": true,
+   "no_theme_loses_0.01_f1": true,
+   "no_theme_loses_0.03_precision": true,
+   "puzzles_within_0.003": true
+  },
+  "passes": true,
+  "rule_without_shared_positions": {
+   "chess_com_mean_gain_above_zero": true,
+   "no_theme_loses_0.01_f1": true,
+   "no_theme_loses_0.03_precision": true,
+   "puzzles_within_0.003": true
+  }
+ },
+ "tightened": {
+  "theme": "discoveredAttack",
+  "before": {
+   "threshold": 0.98,
+   "floor": 0.02,
+   "precision": 0.858,
+   "recall": 0.834,
+   "f1": 0.8461,
+   "cases": 537
+  },
+  "after": {
+   "threshold": 0.98,
+   "floor": 0.25,
+   "precision": 0.887,
+   "recall": 0.791,
+   "f1": 0.8366,
+   "cases": 537
+  },
+  "live": {
+   "precision": 0.864,
+   "recall": 0.736,
+   "f1": 0.7948,
+   "cases": 537
+  },
+  "thresholds": [
+   0.05,
+   0.35,
+   0.92,
+   0.4,
+   0.98,
+   0.4,
+   0.48,
+   0.35,
+   0.99,
+   0.4,
+   0.99,
+   0.94,
+   0.45,
+   0.3,
+   0.26
+  ],
+  "floors": {
+   "trappedPiece": 0.0,
+   "skewer": 0.1,
+   "discoveredAttack": 0.25
+  }
+ }
+}

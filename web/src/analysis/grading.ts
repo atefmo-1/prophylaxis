@@ -27,7 +27,7 @@ const BRILLIANT_MAX_LOSS = 2; // the best move or close to it (excellent)
 const BRILLIANT_MAX_WIN = 90; // not already winning anyway
 const BRILLIANT_MIN_AFTER = 50; // and still at least level after it
 const SACRIFICE_MIN = 2; // material given up, in pawns (an exchange sacrifice counts)
-const VALUES: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
+export const VALUES: Record<Role, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };
 
 export const winFromCp = (cp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
 
@@ -101,7 +101,7 @@ export function phase(pos: Position, ply: number): "opening" | "middlegame" | "e
 // Brilliant: chess.com's "a good piece sacrifice". The material is counted with a static exchange: capture on a
 // square and keep trading there, each side using its least valuable piece and stopping when trading on loses.
 // Mirrors src/coach/grading.py.
-function captured(pos: Position, move: NormalMove): number {
+export function captured(pos: Position, move: NormalMove): number {
   const victim = pos.board.get(move.to);
   if (victim) return victim.color === pos.turn ? 0 : VALUES[victim.role]; // castling lands on the own rook
   return pos.board.getRole(move.from) === "pawn" && move.to === pos.epSquare ? VALUES.pawn : 0;
@@ -145,6 +145,9 @@ export function exchange(pos: Position, move: NormalMove): number {
   if (reply) won -= Math.max(0, exchange(next, reply));
   return won;
 }
+
+/** The most the side to move can win by capturing on one square and trading there (0 if nothing). */
+export const winsOn = (pos: Position, square: Square) => Math.max(0, ...captures(pos, square).map((m) => exchange(pos, m)));
 
 /** The most material the side to move can win with one capture and the trades after it (0 if none). */
 export const bestCapture = (pos: Position) => Math.max(0, ...captures(pos).map((m) => exchange(pos, m)));

@@ -32,15 +32,15 @@ them, and every name feeds the rest of the site:
   model and the tagger when they agree (16 of 18). It accepts about half the extra tactics only the model sees,
   which puts the share of the model's names a person would accept at about 83%. Pin and trapped piece looked
   weakest.
-- **Since December 14, 2026 the site runs this model trained a little more on real mistakes** (below, "Trained on real
-  mistakes too"): puzzle macro F1 0.909, and better names on the lines the site really has. The table above is the
-  puzzle-trained model on the deeper labelling lines.
+- **Since December 15, 2026 the site runs this model trained a little more on real mistakes, with three exact rules
+  beside it** (below, "chess.com mistakes and three exact rules"): puzzle macro F1 0.913, and better names on the lines the
+  site really has. The table above is the puzzle-trained model on the deeper labelling lines.
 - **Where the rules still win:** mate-in-2 (puzzles 0.998 against 0.991; real games 1.00 against 0.90). The site
   keeps the rules for mates.
 - **What changed from v1 to v2:** the model now also sees the next moves of the engine's line, which the site has
   anyway, and it trained on all 4.8M eligible puzzles instead of 40% of them.
-- **Data:** everything here is Lichess data (puzzles and games, CC0) and the site's synthetic sample player. No
-  chess.com games were used, and none of the owner's.
+- **Data:** Lichess puzzles and games (CC0), public chess.com games (kept out of git; only counts and scores are
+  committed), and the site's synthetic sample player. None of the owner's games were used.
 
 ## Reproduce
 
@@ -71,8 +71,11 @@ uv run pytest
 | `games-extra 2026-11 25000 8` | 25,000 November games; Stockfish finds the blunders (report only) | 4 h 40 min on 8 workers |
 | `real-extra 2026-11` | scores the September test half plus November, with intervals | 5 min |
 | `python -m tactics.thresholds` | picks the named themes' thresholds on the September val half and scores them on the 30,943 held-out blunders; writes them into tactics.json | 6 min |
-| `python -m tactics.site_lines` | reads all 36,106 real mistakes with the site's own engine file (needs node) | 40 min on 8 workers |
+| `python -m tactics.site_lines` | reads every real mistake, from both sites, with the site's own engine file (needs node) | 40 min for the first 36,106, on 8 workers |
 | `python -m tactics.finetune cv`, `final`, `checks`, `ship`, `report` | trains the model on the September val half too, scores it once on the held-out mistakes, and ships it if it passes its rule | 15 min |
+| `python -m tactics.chesscom_games`, then `... fresh` | chess.com games from the rating study's players, split by player; Stockfish finds the mistakes. `fresh` takes the test players' unused games | 3 h 30 min each on 8 workers |
+| `python -m tactics.combine cv`, `final`, `report` | trains on both sites' mistakes, adds the exact rules, and scores it once (this round did not ship) | 1 h |
+| `python -m tactics.retest tighten`, `test`, `ship`, `report` | stricter cut-offs for discovered attacks, scored once on the fresh games; ships if all four conditions pass | 10 min |
 | `bundle` | practice puzzles into `web/public/puzzles/` | 1 min |
 
 - **Resuming.** Each step reads the previous one's output from `ml/data/` (ignored by git), so any step can be
@@ -329,8 +332,8 @@ The site used these from December 13, 2026, until the model below replaced them 
 section, `results/games-extra.md` included, were measured with the puzzle thresholds.
 
 **Trained on real mistakes too** (`python -m tactics.finetune`; `results/finetune.md`). Real mistakes aren't like
-puzzles: 35% are hanging pieces against 4% of the puzzles, and 3.2% trapped pieces against 1.1%. So the shipped model
-trains a little more on the 5,163 September val mistakes, mixed with puzzles, with the recipe and thresholds chosen by
+puzzles: 35% are hanging pieces against 4% of the puzzles, and 3.2% trapped pieces against 1.1%. So the model
+the site ran on December 14 trained a little more on the 5,163 September val mistakes, mixed with puzzles, with the recipe and thresholds chosen by
 cross-validation inside them.
 
 - **A first version was dropped.** Trained and scored on the 1M-node labelling lines it passed its rule, but at the
@@ -341,6 +344,22 @@ cross-validation inside them.
   The other three don't move clearly. Puzzle macro F1 goes 0.914 → 0.909.
 - **The site's lines cost more than the training gains.** The puzzle-trained model's mean F1 is 0.875 on the labelling
   lines and 0.843 on the site's.
+
+**chess.com mistakes and three exact rules** (`python -m tactics.combine` and `tactics.retest`; `results/combine.md`,
+`results/retest.md`). That round left three limits: only 690 chess.com mistakes to check on, a lower puzzle score, and
+trapped pieces at F1 0.735. So the next model trained on 16,501 real mistakes, 11,338 of them from chess.com; it keeps 80%
+of the change that training made to the weights, which holds the puzzle score; and a trapped piece, a skewer and a
+discovered attack are also read off the engine's line by exact rules (`line_rules.py`, the same in the browser).
+
+- **The first try failed.** It had to pass four conditions fixed in advance, and on 7,704 chess.com mistakes its discovered
+  attacks lost 0.039 precision, where 0.03 was the limit. It did not ship.
+- **The second try passed all four.** The only change was stricter cut-offs for discovered attacks, picked on the training
+  mistakes. On 17,654 mistakes from chess.com games not looked at before, with no one from a training game, the mean F1 of
+  the six named themes goes 0.852 → **0.885** (95% interval for the gain 0.026 to 0.040): trappedPiece 0.729 → 0.850,
+  skewer 0.843 → 0.882, discoveredAttack 0.818 → 0.846. Fork and hangingPiece stay level. Without the positions shared with
+  training the mean goes 0.851 → 0.883, and all four conditions still pass.
+- **On the 30,943 Lichess mistakes** it goes 0.852 → 0.884, but those have now been used in four rounds.
+- **Puzzle macro F1** goes 0.909 → 0.913, against 0.914 before any training on real mistakes.
 
 ### On chess.com beginners
 
@@ -507,8 +526,8 @@ above is the evidence for that.
 - **Rare themes have little real evidence.** Attraction, double check and smothered mate had fewer than 20 real
   blunders in the deciding half, so the site doesn't use them. Back-rank mate shipped on 29 test cases; with
   November added it has 182, at 0.92 (0.90–0.95).
-- **Lichess, not chess.com.** The real games are Lichess rapid games, rated 1300 or less. A chess.com 225 player is
-  weaker than most of them.
+- **Mostly Lichess.** The sections above on real games, apart from the last round's chess.com test, use Lichess rapid games
+  rated 1300 or less. A chess.com 225 player is weaker than most of them.
 - **The puzzle split for v2 is not v1's.** Comparisons between the two models are made on real games, which neither
   trained on.
 - **The Python pipeline (`src/coach/`) uses only the rules.** It knows the new tags' wording but never emits them.

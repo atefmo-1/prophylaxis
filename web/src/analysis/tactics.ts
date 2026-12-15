@@ -9,6 +9,7 @@ import { makeUci } from "chessops/util";
 import type { NormalMove } from "chessops/types";
 import type { GameReview } from "../types";
 import { TAG_INFO } from "./catalog";
+import { lineRules } from "./lineRules";
 import { encode, modelLine, PLANES } from "./planes";
 import { toMove, type Tag } from "./motifs";
 import type { Line } from "./grading";
@@ -33,6 +34,8 @@ interface Meta {
   themes: string[];
   thresholds: number[];
   trusted: string[];
+  /** For themes with an exact rule (lineRules.ts): the lowest probability at which the rule's find counts. */
+  floors?: Record<string, number>;
 }
 
 /** A short, stable hash, so the version also changes when the themes the site names, or their thresholds, do. */
@@ -104,8 +107,10 @@ export async function loadTacticModel(base: string): Promise<TacticModel | null>
     }));
   };
   const k = meta.themes.length;
+  const floors = meta.floors ?? {};
+  const settings = [[...meta.trusted].sort().join(","), meta.thresholds.join(","), ...Object.entries(floors).map((f) => f.join(":"))];
   return {
-    version: `${meta.version}.${hash(`${[...meta.trusted].sort().join(",")}|${meta.thresholds.join(",")}`)}`,
+    version: `${meta.version}.${hash(settings.join("|"))}`,
     trusted: new Set(meta.trusted),
     get failed() {
       return failed;
@@ -120,7 +125,11 @@ export async function loadTacticModel(base: string): Promise<TacticModel | null>
       const planes = new Float32Array(items.length * PLANES * 64);
       const ok = items.map(({ pos, line }, i) => encode(pos, modelLine(pos, line), planes, i * PLANES * 64) !== null);
       const probs = (await call({ planes, n: items.length, size: PLANES }, [planes.buffer]))!;
-      return items.map((_, i) => new Set(ok[i] ? meta.themes.filter((_, j) => probs[i * k + j] >= meta.thresholds[j]) : []));
+      return items.map(({ pos, line }, i) => {
+        if (!ok[i]) return new Set<string>();
+        const ruled = meta.floors ? lineRules(pos, line) : new Set<string>();
+        return new Set(meta.themes.filter((t, j) => probs[i * k + j] >= meta.thresholds[j] || (ruled.has(t) && probs[i * k + j] >= (floors[t] ?? Infinity))));
+      });
     },
   };
 }
