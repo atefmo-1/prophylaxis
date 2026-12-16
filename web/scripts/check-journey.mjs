@@ -20,7 +20,11 @@ const out = process.argv[2] ?? ".";
 const web = resolve(import.meta.dirname, "..");
 const dist = join(web, "dist");
 const PLAYER = "JourneyPlayer";
-const ACCURACY_TOLERANCE = 3; // points from the accuracy of the sample's own review of the same game
+// A game's positions are shared out between the engines a device runs, and each engine remembers what it has read, so the
+// number of engines moves the evaluations a little. The sample was reviewed with six: use as many here on any machine,
+// so that the same games must give the same reviews.
+const CORES = 7; // the site keeps one for the page (src/library/device.ts)
+const ACCURACY_TOLERANCE = 0.5; // points from the accuracy of the sample's own review of the same game
 const REVIEW_MS = 6 * 60 * 1000; // a slow machine reads a game in well under a minute; this only catches a hang
 
 if (!existsSync(join(dist, "index.html"))) throw new Error("Build the site first: npm run build");
@@ -113,6 +117,10 @@ let page;
 async function newVisitor() {
   const context = await browser.createBrowserContext();
   page = await context.newPage();
+  await page.evaluateOnNewDocument((cores) => {
+    Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => cores });
+    Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 8 });
+  }, CORES);
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   // A player the sites don't know is a 404, which Chrome also logs.
