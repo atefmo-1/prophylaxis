@@ -7,6 +7,8 @@ The changes a player would notice, newest first. Each links to the study or repo
 - **No more endless "Loading your games":** if the chess engine's file didn't arrive, the page waited for ever without
   saying so. It's now asked for up to three times, the engines that do start carry on without the others, and if none
   does the page says what happened and has a "Try again" button. Compare does the same.
+- **An engine that gets stuck in the middle of a game is replaced:** if it says nothing for 30 seconds, a new one takes
+  over from the same position, and your review still opens. If no new one starts, the page says so.
 
 ## December 15, 2026
 

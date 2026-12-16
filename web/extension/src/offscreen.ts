@@ -13,9 +13,8 @@ import { findGame, type Message, type SiteHabits } from "./shared";
 // The game just ended and the next may already be starting on chess.com, so the review takes half the cores (at
 // most 4) and leaves the rest for the page.
 const engines = Math.min(Math.max(Math.floor((navigator.hardwareConcurrency || 2) / 2), 1), 4);
-const engine = new EnginePool(
-  Array.from({ length: engines }, () => new Engine(workerTransport(new Worker(chrome.runtime.getURL("engine/stockfish-19-lite-single.js"))))),
-);
+const startEngine = () => new Engine(workerTransport(new Worker(chrome.runtime.getURL("engine/stockfish-19-lite-single.js"))));
+const engine = new EnginePool(Array.from({ length: engines }, startEngine), async () => startEngine());
 const tactics = loadTacticModel(chrome.runtime.getURL(""));
 const book = loadBook(chrome.runtime.getURL(""));
 let queue: Promise<void> = Promise.resolve();

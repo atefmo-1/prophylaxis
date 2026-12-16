@@ -14,7 +14,7 @@ export class EnginePool implements Analyser {
   private gate: Promise<void> = Promise.resolve();
   private open: (() => void) | null = null;
   private generation = 0;
-  private lost: Error | null = null; // why the last generation was let go, if an engine couldn't be replaced
+  private lost: Error | null = null; // why the last generation was let go, if it wasn't cancelled
   private chains: Promise<unknown>[];
 
   /** `replace` starts a new engine for one that broke; without it, or if that fails too, the search fails. */
@@ -40,6 +40,9 @@ export class EnginePool implements Analyser {
   /** How many times the pool has been paused: compare before and after some work to know it ran straight through. */
   pauses = 0;
 
+  /** How many engines broke and were replaced: work they were part of says nothing about the device's speed. */
+  replaced = 0;
+
   newGame(lane: number) {
     this.engines[lane % this.lanes].newGame();
   }
@@ -54,17 +57,23 @@ export class EnginePool implements Analyser {
         return await this.engines[i].analyse(fen, multipv, nodes);
       } catch (e) {
         if (!(e instanceof EngineFailed) || !this.replace) throw e;
+        // Everything still waiting would wait for the same thing: let it all go, with the same reason.
+        const letGo = (reason: Error) => {
+          if (generation === this.generation) {
+            this.generation++;
+            this.lost = reason;
+          }
+          return reason;
+        };
         try {
           this.engines[i] = await this.replace();
+          this.replaced++;
         } catch (failed) {
-          // Everything still waiting would wait for the same thing: let it all go, with the same reason.
-          this.generation++;
-          this.lost = failed as Error;
-          throw failed;
+          throw letGo(failed as Error);
         }
         return this.engines[i].analyse(fen, multipv, nodes).catch((again) => {
           // A new engine breaks on it too: it's this position, so only this game is lost, not the engines.
-          throw again instanceof EngineFailed ? new Error("The chess engine can't read this position.") : again;
+          throw again instanceof EngineFailed ? letGo(new Error("The chess engine can't read this position.")) : again;
         });
       }
     };

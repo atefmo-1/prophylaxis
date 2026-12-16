@@ -1,12 +1,12 @@
 // What happens when an engine breaks: its work goes to a new one, and nothing is left waiting.
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Engine, EngineFailed, type UciTransport } from "./engine";
 import { Cancelled, EnginePool } from "./pool";
 
 const FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-/** An engine that answers every search with the same line, or breaks at its nth search (0: it never starts). */
-function fake(breaksAt = Infinity) {
+/** An engine that answers every search with the same line, or breaks at its nth search (0: it never starts), or goes quiet. */
+function fake(breaksAt = Infinity, how: "crash" | "silence" = "crash") {
   let say: (line: string) => void = () => undefined;
   let fail: (reason: string) => void = () => undefined;
   let searches = 0;
@@ -19,7 +19,7 @@ function fake(breaksAt = Infinity) {
         if (c === "uci") say("uciok");
         if (c === "isready") say("readyok");
         if (!c.startsWith("go")) return;
-        if (++searches >= breaksAt) return fail("out of memory");
+        if (++searches >= breaksAt) return how === "crash" ? fail("out of memory") : undefined;
         say("info depth 1 multipv 1 score cp 20 pv e2e4");
         say("bestmove e2e4");
       }),
@@ -72,11 +72,18 @@ describe("a pool with a broken engine", () => {
     expect((await read(pool))[0].cp).toBe(20);
   });
 
-  it("gives up on a position that breaks a new engine too, without calling it an engine failure", async () => {
-    const pool = new EnginePool([fake(1)], async () => fake(1));
-    const e = await read(pool).catch((x: unknown) => x);
-    expect(e).not.toBeInstanceOf(EngineFailed);
-    expect((e as Error).message).toMatch(/can't read this position/);
+  it("gives up on a game whose position breaks a new engine too, without calling it an engine failure", async () => {
+    let started = 0;
+    const pool = new EnginePool([fake(1)], async () => (started++, fake(started === 1 ? 1 : Infinity)));
+    const results = await Promise.allSettled([read(pool), read(pool)]); // two positions of one game
+    for (const r of results) {
+      const e = (r as PromiseRejectedResult).reason as Error;
+      expect(e).not.toBeInstanceOf(EngineFailed);
+      expect(e.message).toMatch(/can't read this position/);
+    }
+    expect(started).toBe(1);
+    expect((await read(pool))[0].cp).toBe(20); // the next game starts with a new engine
+    expect(pool.replaced).toBe(2);
   });
 
   it("still tells a stopped game from a broken engine", async () => {
@@ -84,5 +91,45 @@ describe("a pool with a broken engine", () => {
     const waiting = read(pool);
     pool.cancel();
     await expect(waiting).rejects.toThrow(Cancelled);
+  });
+});
+
+describe("an engine that goes silent", () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("is given up on after 30 seconds without a word, not before", async () => {
+    let outcome = "waiting";
+    const search = fake(1, "silence").analyse(FEN, 1, 1000);
+    search.catch((e: Error) => (outcome = e.message));
+    await vi.advanceTimersByTimeAsync(29_000);
+    expect(outcome).toBe("waiting");
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(outcome).toMatch(/went silent/);
+    await expect(search).rejects.toThrow(EngineFailed);
+  });
+
+  it("is left alone while it keeps reporting, however long it takes", async () => {
+    let say: (line: string) => void = () => undefined;
+    const slow = new Engine({
+      onLine: (h) => (say = h),
+      send: (c) => queueMicrotask(() => (c === "uci" ? say("uciok") : c === "isready" && say("readyok"))),
+    });
+    const search = slow.analyse(FEN, 1, 1000);
+    for (let depth = 1; depth <= 10; depth++) {
+      await vi.advanceTimersByTimeAsync(25_000);
+      say(`info depth ${depth} multipv 1 score cp ${depth} pv e2e4`);
+    }
+    say("bestmove e2e4");
+    expect((await search)[0].cp).toBe(10);
+    expect(vi.getTimerCount()).toBe(0); // nothing keeps checking a finished search
+  });
+
+  it("is replaced, and its position read again", async () => {
+    const pool = new EnginePool([fake(2, "silence")], async () => fake());
+    const searches = Promise.all([read(pool), read(pool), read(pool)]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect((await searches).map((l) => l[0].cp)).toEqual([20, 20, 20]);
+    expect(pool.replaced).toBe(1);
   });
 });

@@ -105,13 +105,31 @@ export function gameFacts(game: ChessComGame, username: string): GameFacts {
   return { time_class: game.time_class ?? "rapid", family: openingParts(eco).family, my_code: mine.result, opp_code: theirs.result, end_time: game.end_time };
 }
 
-export async function buildReview(
+interface Helpers {
+  tactics?: TacticModel | null;
+  book?: OpeningBook | null;
+}
+
+/**
+ * Reviews a game. When it fails (an engine broke, or it was stopped), the other lanes still finish what they're reading;
+ * `progress` hears nothing of that, or it would put "Reviewing…" back over the reason the page just gave.
+ */
+export async function buildReview(game: ChessComGame, username: string, engine: Analyser, overview: Overview | null, progress?: Progress, helpers: Helpers = {}): Promise<GameReview> {
+  let over = false;
+  try {
+    return await readGame(game, username, engine, overview, (...step) => void (over || progress?.(...step)), helpers);
+  } finally {
+    over = true;
+  }
+}
+
+async function readGame(
   game: ChessComGame,
   username: string,
   engine: Analyser,
   overview: Overview | null,
-  progress?: Progress,
-  { tactics = null, book = null }: { tactics?: TacticModel | null; book?: OpeningBook | null } = {},
+  progress: Progress,
+  { tactics = null, book = null }: Helpers,
 ): Promise<GameReview> {
   const parsed = parsePgn(game.pgn)[0];
   if (!parsed) throw new Error("Couldn't read this game's moves.");
@@ -145,7 +163,7 @@ export async function buildReview(
   let finished = 0;
   const searches = todo.map((fen, i) =>
     engine.analyse(fen, 2, NODES, laneOf(i)).then((found) => {
-      progress?.(++finished, todo.length, "positions");
+      progress(++finished, todo.length, "positions");
       return found;
     }),
   );
@@ -153,7 +171,7 @@ export async function buildReview(
   for (let i = 0; i < todo.length; i++) {
     const found = await searches[i];
     lines.set(epd(todo[i]), found);
-    progress?.(finished, todo.length, "positions", { fen: todo[i], win: found[0] ? lineWinWhite(found[0]) : 50 });
+    progress(finished, todo.length, "positions", { fen: todo[i], win: found[0] ? lineWinWhite(found[0]) : 50 });
   }
   const linesAt = (p: Position) => (terminal(p) ? null : lines.get(epd(fenOf(p))) ?? []);
   const winWhite = positions.map((p) =>
@@ -298,7 +316,7 @@ export async function buildReview(
       const best = Math.max(...Object.values(wins));
       const accept = Object.keys(wins).filter((u) => wins[u] >= best - RETRY_TOLERANCE && u !== m.uci).sort((a, b) => wins[b] - wins[a]);
       m.retry = { accept: accept.length ? accept : m.best_uci ? [m.best_uci] : [], wins };
-      progress?.(++retried, retries.length, "retries");
+      progress(++retried, retries.length, "retries");
     }),
   );
 

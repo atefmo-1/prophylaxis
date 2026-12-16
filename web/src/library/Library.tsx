@@ -335,6 +335,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       const pausesBefore = pauses.current;
       const pausedBefore = paused.current; // a game that starts paused waits; that wait isn't speed
       const stayedInView = inView();
+      const replacedBefore = dev.pool.replaced; // nor is the wait for an engine that broke
       try {
         const entry = await reviewGame(game, who, dev, (n, total, stage, frame?: Frame) => {
           if (!live()) return;
@@ -346,7 +347,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           current.percent = Math.round(stage === "positions" ? (n / total) * 85 : 85 + (n / total) * 15);
           show();
         });
-        if (!pausedBefore && pauses.current === pausesBefore && !paused.current && stayedInView()) {
+        if (!pausedBefore && pauses.current === pausesBefore && !paused.current && stayedInView() && dev.pool.replaced === replacedBefore) {
           const ms = performance.now() - started;
           dev.learn(plies[i], ms);
           spentMs += ms;

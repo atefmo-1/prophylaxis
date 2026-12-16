@@ -12,6 +12,11 @@ export interface UciTransport {
 /** An engine that didn't start, or that stopped working: the game it was reading is fine, so it can be tried again. */
 export class EngineFailed extends Error {}
 
+// A working engine reports every depth it finishes: the longest it was ever quiet was 0.4 s with six engines on a laptop,
+// and 1.4 s with 24. Counted in checks rather than by the clock, so a laptop that slept doesn't look like a stuck engine.
+const CHECK_MS = 5_000;
+const SILENT_CHECKS = 6; // 30 s without a word
+
 export function workerTransport(worker: Worker): UciTransport {
   return {
     send: (c) => worker.postMessage(c),
@@ -44,6 +49,7 @@ export class Engine implements Analyser {
   readonly lanes = 1;
   private queue: Promise<unknown> = Promise.resolve();
   private listener: ((line: string) => void) | null = null;
+  private quiet = 0; // checks in a row without a word
   readonly ready: Promise<void>;
   private broken: Promise<never>; // rejects when the engine fails, so nothing waits for an answer that can't come
   private fail!: (e: EngineFailed) => void;
@@ -51,7 +57,10 @@ export class Engine implements Analyser {
   constructor(private io: UciTransport) {
     this.broken = new Promise((_, reject) => (this.fail = reject));
     this.broken.catch(() => undefined);
-    io.onLine((line) => this.listener?.(line));
+    io.onLine((line) => {
+      this.quiet = 0;
+      this.listener?.(line);
+    });
     io.onFail?.((reason) => this.stop(reason));
     this.ready = this.waitFor("uciok", "uci").then(() => this.waitFor("readyok", "isready"));
     this.ready.catch(() => undefined); // whoever uses the engine is told
@@ -63,6 +72,19 @@ export class Engine implements Analyser {
     this.io.close?.();
   }
 
+  /** Waits for the engine's answer; an engine that breaks, or says nothing for too long, is given up on. */
+  private async answer(answered: Promise<void>): Promise<void> {
+    this.quiet = 0;
+    const watch = setInterval(() => {
+      if (++this.quiet >= SILENT_CHECKS) this.stop("it went silent");
+    }, CHECK_MS);
+    try {
+      await Promise.race([answered, this.broken]);
+    } finally {
+      clearInterval(watch);
+    }
+  }
+
   private waitFor(token: string, command: string): Promise<void> {
     const answered = new Promise<void>((resolve) => {
       this.listener = (line) => {
@@ -70,7 +92,7 @@ export class Engine implements Analyser {
       };
       this.io.send(command);
     });
-    return Promise.race([answered, this.broken]);
+    return this.answer(answered);
   }
 
   /** Forgets what earlier games taught the engine. */
@@ -107,7 +129,7 @@ export class Engine implements Analyser {
       this.io.send(`setoption name MultiPV value ${multipv}`);
       this.io.send(`position fen ${fen}`);
       this.io.send(`go nodes ${nodes}`);
-      await Promise.race([done, this.broken]);
+      await this.answer(done);
       return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
     });
   }

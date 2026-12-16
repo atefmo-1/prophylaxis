@@ -148,12 +148,13 @@ export function useComparison(name: string | null, timeClass: string | null, sam
         const plies = pliesOf(game.pgn);
         const stayedInView = inView();
         const pausesBefore = dev.pool.pauses;
+        const replacedBefore = dev.pool.replaced;
         const pausedBefore = dev.pool.paused;
         const started = performance.now();
         const entry = await reviewGame(game, player, dev);
         if (!current()) return;
-        // Only a game that ran on its own, in view and never paused, says how fast this device is.
-        if (!stopped && stayedInView() && !pausedBefore && dev.pool.pauses === pausesBefore) {
+        // Only a game that ran on its own, in view, never paused and with every engine working, says how fast this device is.
+        if (!stopped && stayedInView() && !pausedBefore && dev.pool.pauses === pausesBefore && dev.pool.replaced === replacedBefore) {
           const took = performance.now() - started;
           pace.current = { ms: pace.current.ms + took, plies: pace.current.plies + plies };
           dev.learn(plies, took);

@@ -140,10 +140,18 @@ function writeProfile(profile: DeviceProfile) {
 /** A second or two of searching on every engine at once: how many positions a second the device reads in total. */
 async function measure(pool: EnginePool): Promise<number> {
   const all = (nodes: number) => Promise.all(pool.engines.map((_, lane) => pool.analyse(PROBE_FEN, 2, nodes, lane)));
-  await all(20_000); // loads the network into every engine
-  const t0 = performance.now();
-  await all(PROBE_NODES);
-  return (pool.size * PROBE_NODES) / ((performance.now() - t0) / 1000);
+  try {
+    await all(20_000); // loads the network into every engine
+    for (;;) {
+      const replaced = pool.replaced;
+      const t0 = performance.now();
+      await all(PROBE_NODES);
+      if (pool.replaced === replaced) return (pool.size * PROBE_NODES) / ((performance.now() - t0) / 1000);
+    }
+  } catch (e) {
+    console.warn(e);
+    throw new EngineFailed(NO_ENGINE); // two engines in a row broke on an ordinary position: no game would go better
+  }
 }
 
 export interface Device {

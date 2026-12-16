@@ -1,7 +1,7 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
 // first review being read live, its key moments retried, the other games, Habits, Practice, Games, Openings, a phone,
-// coming back after a new game, deleting everything, a Lichess player's first visit, and the chess engine's files
-// failing to arrive.
+// coming back after a new game, deleting everything, a Lichess player's first visit, the chess engine's files failing to
+// arrive, and engines that break in the middle of a game.
 //
 // chess.com and Lichess are played by this script: Chrome is told that every address outside this machine is a small
 // server here, which answers their public APIs with a few of the sample player's made-up games (public/sample/). So no
@@ -103,11 +103,34 @@ function lichess(url) {
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
 /**
  * How the engine's files fail, when a step wants them to: given "script" or "data" and how many times it has been asked
- * for, an HTTP status, "cut" for a download that breaks off half way, or nothing to answer normally.
+ * for, an HTTP status, "cut" for a download that breaks off half way, "crash" or "hang" for a script whose engine does that
+ * in the middle of a game, or nothing to answer normally.
  */
 let sabotage = null;
 let requests = { script: 0, data: 0 };
 const breakEngine = (how) => ((sabotage = how), (requests = { script: 0, data: 0 }));
+
+/**
+ * Put before the engine's own script: some way into its fifth search (two are the speed check, so the third of the game)
+ * the engine's memory is overwritten, which crashes it as a real fault would, or it loops for ever.
+ */
+const broken = (how) => `{
+  const post = self.postMessage.bind(self);
+  const start = WebAssembly.instantiateStreaming;
+  let searches = 0;
+  let memory;
+  WebAssembly.instantiateStreaming = async (...given) => {
+    const started = await start(...given);
+    memory = Object.values(started.instance.exports).find((x) => x instanceof WebAssembly.Memory);
+    return started;
+  };
+  self.postMessage = (line) => {
+    if (String(line).startsWith("bestmove")) searches++;
+    if (searches === 4 && / depth [5-9] .* pv /.test(line)) { ${how === "crash" ? "new Uint8Array(memory.buffer).fill(255);" : "for (;;);"} }
+    post(line);
+  };
+}
+`;
 
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -123,6 +146,7 @@ const server = createServer((req, res) => {
       res.writeHead(200, { "content-type": type, "content-length": whole.length }).write(whole.subarray(0, whole.length / 2));
       return void setTimeout(() => res.destroy(), 100);
     }
+    if (fault === "crash" || fault === "hang") return void res.writeHead(200, { "content-type": type }).end(broken(fault) + readFileSync(file, "utf8"));
     if (fault) return void res.writeHead(fault).end();
   }
   res.writeHead(200, { "content-type": type }).end(readFileSync(file));
@@ -170,13 +194,14 @@ async function newVisitor() {
   await page.evaluateOnNewDocument((cores) => {
     Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => cores });
     Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 8 });
+    delete Navigator.prototype.getBattery; // the site waits while a laptop's battery is low
   }, CORES);
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-  const broken = (url) => sabotage !== null && !!url?.includes("/engine/"); // failing because this test makes it fail
+  const expected = (url) => sabotage !== null && !!url?.includes("/engine/"); // failing because this test makes it fail
   // A player the sites don't know is a 404, which Chrome also logs.
-  page.on("console", (m) => m.type() === "error" && !/status of 404/.test(m.text()) && !broken(m.location().url) && problems.push(`console: ${m.text()}`));
-  page.on("response", (r) => r.url().startsWith(origin) && r.status() >= 400 && !broken(r.url()) && problems.push(`${r.status()} ${r.url()}`));
+  page.on("console", (m) => m.type() === "error" && !/status of 404/.test(m.text()) && !expected(m.location().url) && problems.push(`console: ${m.text()}`));
+  page.on("response", (r) => r.url().startsWith(origin) && r.status() >= 400 && !expected(r.url()) && problems.push(`${r.status()} ${r.url()}`));
 }
 
 // --- Reading and using the page --------------------------------------------------------------------------------------
@@ -237,8 +262,12 @@ async function play(uci) {
   }
 }
 
-/** The reviews of these games are all saved, complete, and agree with the sample's own reviews of them. */
-async function checkReviews(ids) {
+/**
+ * The reviews of these games are all saved, complete, and agree with the sample's own reviews of them. With an engine
+ * `replaced` half way, some positions are read by one that hasn't seen the game so far: grades may shift to a neighbour.
+ */
+async function checkReviews(ids, { replaced = false } = {}) {
+  const tolerance = replaced ? 3 : ACCURACY_TOLERANCE;
   const { games } = await saved();
   assert.deepEqual(games.map((s) => s.review.game.id).sort(), [...ids].sort(), "the reviewed games");
   let worst = 0;
@@ -250,15 +279,15 @@ async function checkReviews(ids) {
     assert.ok(s.tagged, `${game.id}: the tactic model read it`);
     assert.ok(s.human, `${game.id}: Maia read it`);
     const named = (r) => r.moves.map((m) => `${m.ply} ${m.class} ${m.tags.map((t) => t.tag + (t.detail.source ? ` (${t.detail.source})` : "")).sort()}`);
-    assert.deepEqual(named(s.review), named(want), `${game.id}: each move's grade and what its mistake is called`);
+    if (!replaced) assert.deepEqual(named(s.review), named(want), `${game.id}: each move's grade and what its mistake is called`);
     if (game.id === NAMED_BY_MODEL) assert.ok(named(want).some((m) => m.includes("(model)")), `${game.id} no longer has a mistake the model names: pick another game`);
     for (const side of ["accuracy", "opp_accuracy"]) {
       const off = Math.abs(game[side] - want.game[side]);
       worst = Math.max(worst, off);
-      assert.ok(off <= ACCURACY_TOLERANCE, `${game.id}: ${side} is ${game[side].toFixed(1)}, the sample's review has ${want.game[side].toFixed(1)}`);
+      assert.ok(off <= tolerance, `${game.id}: ${side} is ${game[side].toFixed(1)}, the sample's review has ${want.game[side].toFixed(1)}`);
     }
   }
-  return `every grade and mistake name as in the sample, accuracy within ${worst.toFixed(1)} points`;
+  return `${replaced ? "" : "every grade and mistake name as in the sample, "}accuracy within ${worst.toFixed(1)} points`;
 }
 
 async function fitsPhone(route) {
@@ -462,6 +491,42 @@ try {
     await until("the new game's review", async () => !(await page.$(".pill")) && (await saved()).games.length === 2, REVIEW_MS);
     assert.equal(await engines(), 4, "engines running");
     breakEngine(null);
+  });
+
+  // A crash is reported to the page; an engine that is stuck says nothing, and is given up on after 30 s.
+  onChessCom = take([FIRST[0]]);
+  const speed = () => page.evaluate(() => localStorage.getItem("prophylaxis.device"));
+  const took = {}; // seconds
+  for (const how of ["crash", "hang"]) {
+    await newVisitor();
+    await step(`an engine that ${how}${how === "crash" ? "es" : "s"} in the middle of a game is replaced, and the review still opens`, async () => {
+      breakEngine((kind, n) => kind === "script" && n === 2 && how);
+      await page.goto(site, { waitUntil: "networkidle0" });
+      await enter(user);
+      const before = await until("the speed check", speed, REVIEW_MS);
+      const t = Date.now();
+      await sees(".summary", REVIEW_MS);
+      took[how] = (Date.now() - t) / 1000;
+      assert.equal(requests.script, CORES, "engines started: one was replaced");
+      if (how === "hang") assert.ok(took.hang > took.crash + 15, `only a stuck engine is waited for: ${took.hang} s, and ${took.crash} s after a crash`);
+      assert.equal(await speed(), before, "the wait isn't taken for a slow device");
+      return checkReviews([FIRST[0]], { replaced: true });
+    });
+  }
+
+  await newVisitor();
+  await step("an engine that breaks and can't be replaced is explained, and trying again finishes the game", async () => {
+    breakEngine((kind, n) => kind === "script" && (n === 2 ? "crash" : n > CORES - 1 && 503));
+    await page.goto(site, { waitUntil: "networkidle0" });
+    await enter(user);
+    await until("the explanation", async () => /chess engine didn't load/.test(await text(".first h1")), REVIEW_MS);
+    // The other engines finish what they were reading; that mustn't put "Reviewing…" back.
+    await new Promise((r) => setTimeout(r, 3000));
+    assert.match(await text(".first h1"), /chess engine didn't load/, "the explanation stays");
+    breakEngine(null);
+    await press("Try again");
+    await sees(".summary", REVIEW_MS);
+    return checkReviews([FIRST[0]], { replaced: true });
   });
 
   console.log(`\nThe whole visit works: ${Math.round((Date.now() - began) / 1000)} s`);
