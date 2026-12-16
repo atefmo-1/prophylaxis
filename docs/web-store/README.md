@@ -1,13 +1,19 @@
 # Chrome Web Store listing
 
-**Status:** published. Version 0.1.0 was submitted on 2026-11-28 and was live by 2026-12-12. Item ID
+**Status:** published. Version 0.1.0 was submitted on 2026-11-28 and was live by 2026-12-12; 0.1.1 is live since
+2026-12-14. Version 0.1.2 is built and not uploaded yet. Item ID
 `bgodmljmfmalkipeaobgmeefpmimneom`: https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom
 
 Everything the Chrome Web Store's forms ask for, ready to paste. The images in this folder come from the sample
 player only (`web/scripts/make-store-images.mjs`).
 
-**Upload package:** `web/prophylaxis-extension-0.1.0.zip`, made by `npm run pack:extension` in `web/`. It is the built
+**Upload package:** `web/prophylaxis-extension-0.1.2.zip`, made by `npm run pack:extension` in `web/`. It is the built
 extension without the `localhost` match used for development. It isn't committed; run the command to make it.
+
+**What 0.1.2 changes:** the site's tactic model of December 15, with the exact checks for trapped pieces, skewers and
+discovered attacks, and the accuracy formula fitted to chess.com's. Permissions, what it downloads, and the scripts it runs
+on chess.com are the same as 0.1.1, so the Privacy practices tab needs no change. Reviews it saved before keep their old
+names and accuracy in the side panel; the site updates its own copies.
 
 ---
 
