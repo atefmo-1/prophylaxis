@@ -4,7 +4,13 @@ import type { Line } from "./grading";
 export interface UciTransport {
   send(command: string): void;
   onLine(handler: (line: string) => void): void;
+  /** Called when the engine breaks in a way the page is told about: its script didn't load, or it crashed. */
+  onFail?(handler: (reason: string) => void): void;
+  close?(): void;
 }
+
+/** An engine that didn't start, or that stopped working: the game it was reading is fine, so it can be tried again. */
+export class EngineFailed extends Error {}
 
 export function workerTransport(worker: Worker): UciTransport {
   return {
@@ -12,6 +18,13 @@ export function workerTransport(worker: Worker): UciTransport {
     onLine: (h) => {
       worker.onmessage = (e: MessageEvent) => h(String(e.data));
     },
+    onFail: (h) => {
+      worker.onerror = (e) => {
+        e.preventDefault(); // reported here, not as an error of the page
+        h(e.message || "its script didn't load");
+      };
+    },
+    close: () => worker.terminate(),
   };
 }
 
@@ -32,19 +45,32 @@ export class Engine implements Analyser {
   private queue: Promise<unknown> = Promise.resolve();
   private listener: ((line: string) => void) | null = null;
   readonly ready: Promise<void>;
+  private broken: Promise<never>; // rejects when the engine fails, so nothing waits for an answer that can't come
+  private fail!: (e: EngineFailed) => void;
 
   constructor(private io: UciTransport) {
+    this.broken = new Promise((_, reject) => (this.fail = reject));
+    this.broken.catch(() => undefined);
     io.onLine((line) => this.listener?.(line));
+    io.onFail?.((reason) => this.stop(reason));
     this.ready = this.waitFor("uciok", "uci").then(() => this.waitFor("readyok", "isready"));
+    this.ready.catch(() => undefined); // whoever uses the engine is told
+  }
+
+  /** Gives up on this engine: whatever it was asked, and whatever it's asked from now on, fails with EngineFailed. */
+  stop(reason: string) {
+    this.fail(new EngineFailed(`The chess engine stopped: ${reason}`));
+    this.io.close?.();
   }
 
   private waitFor(token: string, command: string): Promise<void> {
-    return new Promise((resolve) => {
+    const answered = new Promise<void>((resolve) => {
       this.listener = (line) => {
         if (line.startsWith(token)) resolve();
       };
       this.io.send(command);
     });
+    return Promise.race([answered, this.broken]);
   }
 
   /** Forgets what earlier games taught the engine. */
@@ -53,7 +79,7 @@ export class Engine implements Analyser {
       await this.ready;
       this.io.send("ucinewgame");
       await this.waitFor("readyok", "isready");
-    });
+    }).catch(() => undefined); // a broken engine says so at the next search
   }
 
   analyse(fen: string, multipv: number, nodes: number): Promise<Line[]> {
@@ -81,7 +107,7 @@ export class Engine implements Analyser {
       this.io.send(`setoption name MultiPV value ${multipv}`);
       this.io.send(`position fen ${fen}`);
       this.io.send(`go nodes ${nodes}`);
-      await done;
+      await Promise.race([done, this.broken]);
       return [...lines.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l);
     });
   }

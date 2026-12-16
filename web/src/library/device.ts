@@ -1,7 +1,7 @@
 // How much analysis this device can take: how many engines to run side by side, and how long one move of a game
 // takes to read with all of them. Measured once with a short search, then corrected by every game reviewed. A slow
 // device reviews fewer games at the same depth, never shallower reviews.
-import { Engine, workerTransport } from "../analysis/engine";
+import { Engine, EngineFailed, workerTransport } from "../analysis/engine";
 import { EnginePool } from "../analysis/pool";
 import { NODES } from "../analysis/review";
 
@@ -35,7 +35,91 @@ export function engineCount(): number {
   return n;
 }
 
-const newEngine = () => new Engine(workerTransport(new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`)));
+const ENGINE = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single`;
+const FETCH_WAITS = [0, 1000, 3000]; // before each try at the engine's data file
+const STALL_MS = 15_000; // a download that brings nothing for this long is given up; a slow one that moves isn't
+const START_MS = 20_000; // the data is already here, so an engine starts in well under a second
+
+const NO_ENGINE =
+  "Games are reviewed by a chess engine that runs in your browser, and it didn't load. Check your connection and try again. If that doesn't help, restart your browser.";
+
+const pauseFor = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** One try at the engine's data file (1.8 MB). */
+async function download(url: string, cache: RequestCache): Promise<Blob> {
+  const stop = new AbortController();
+  let timer = setTimeout(() => stop.abort(), STALL_MS);
+  try {
+    const res = await fetch(url, { cache, signal: stop.signal });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    const parts: Uint8Array<ArrayBuffer>[] = [];
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      clearTimeout(timer);
+      timer = setTimeout(() => stop.abort(), STALL_MS);
+    }
+    const file = new Blob(parts, { type: "application/wasm" });
+    // A sign-in page for the Wi-Fi, say, also arrives as a fine answer. Every WebAssembly file starts "\0asm".
+    if ((await file.slice(0, 4).text()) !== "\0asm") throw new Error("not the engine's file");
+    return file;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * The engine's data file, downloaded by the page and then shared by every engine. An engine can fetch it itself, but when
+ * that fails its worker says nothing at all, so the page would wait for ever.
+ */
+let data: Promise<Blob> | null = null;
+function engineData(): Promise<Blob> {
+  return (data ??= (async () => {
+    for (const [i, wait] of FETCH_WAITS.entries()) {
+      await pauseFor(wait);
+      try {
+        return await download(`${ENGINE}.wasm`, i ? "reload" : "default"); // a bad copy may be in the browser's cache
+      } catch (e) {
+        console.warn("The chess engine didn't download:", e);
+      }
+    }
+    data = null; // so that trying again downloads again
+    throw new EngineFailed(NO_ENGINE);
+  })());
+}
+
+/** An engine that has answered, or EngineFailed after two tries. */
+async function startEngine(): Promise<Engine> {
+  const url = URL.createObjectURL(await engineData());
+  try {
+    for (let i = 0; i < 2; i++) {
+      // The script takes its data file's address after the "#".
+      const engine = new Engine(workerTransport(new Worker(`${ENGINE}.js#${encodeURIComponent(url)}`)));
+      const timer = setTimeout(() => engine.stop("it took too long to start"), START_MS);
+      try {
+        await engine.ready;
+        return engine;
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw new EngineFailed(NO_ENGINE);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/** As many of the engines this device can run as will start; EngineFailed if none does. */
+async function startPool(): Promise<EnginePool> {
+  const tries = await Promise.allSettled(Array.from({ length: engineCount() }, startEngine));
+  const engines = tries.flatMap((t) => (t.status === "fulfilled" ? [t.value] : []));
+  if (!engines.length) throw (tries[0] as PromiseRejectedResult).reason;
+  return new EnginePool(engines, startEngine);
+}
 
 function readProfile(): DeviceProfile | null {
   try {
@@ -73,31 +157,37 @@ export interface Device {
 
 let device: Promise<Device> | null = null;
 
+/** The engines, started the first time they're needed. Rejects with EngineFailed if none starts; the next call tries again. */
 export function getDevice(): Promise<Device> {
-  return (device ??= (async () => {
-    const pool = new EnginePool(Array.from({ length: engineCount() }, newEngine));
-    let profile = readProfile();
-    if (!profile || profile.engines !== pool.size || !(profile.ms_per_ply > 0) || Date.now() - profile.measured_at > MAX_AGE) {
-      const nps = await measure(pool);
-      profile = { engines: pool.size, ms_per_ply: (NODES / nps) * 1000 * OVERHEAD, measured_at: Date.now() };
-      writeProfile(profile);
-    }
-    const current = profile;
-    return {
-      pool,
-      profile: current,
-      estimate: (plies) => Math.max(plies, 1) * current.ms_per_ply,
-      learn: (plies, ms) => {
-        if (plies < 10) return; // too short to say much
-        // A stored speed that's far off (measured while the machine was busy, say) is replaced quickly.
-        const seen = ms / plies;
-        const ratio = seen / current.ms_per_ply;
-        const weight = ratio > 2 || ratio < 0.5 ? 0.8 : 0.4;
-        current.ms_per_ply = (1 - weight) * current.ms_per_ply + weight * seen;
-        writeProfile(current);
-      },
-    };
-  })());
+  if (device) return device;
+  const starting = startDevice();
+  starting.catch(() => void (device = null));
+  return (device = starting);
+}
+
+async function startDevice(): Promise<Device> {
+  const pool = await startPool();
+  let profile = readProfile();
+  if (!profile || profile.engines !== pool.size || !(profile.ms_per_ply > 0) || Date.now() - profile.measured_at > MAX_AGE) {
+    const nps = await measure(pool);
+    profile = { engines: pool.size, ms_per_ply: (NODES / nps) * 1000 * OVERHEAD, measured_at: Date.now() };
+    writeProfile(profile);
+  }
+  const current = profile;
+  return {
+    pool,
+    profile: current,
+    estimate: (plies) => Math.max(plies, 1) * current.ms_per_ply,
+    learn: (plies, ms) => {
+      if (plies < 10) return; // too short to say much
+      // A stored speed that's far off (measured while the machine was busy, say) is replaced quickly.
+      const seen = ms / plies;
+      const ratio = seen / current.ms_per_ply;
+      const weight = ratio > 2 || ratio < 0.5 ? 0.8 : 0.4;
+      current.ms_per_ply = (1 - weight) * current.ms_per_ply + weight * seen;
+      writeProfile(current);
+    },
+  };
 }
 
 // Chrome slows down a page in a background tab, so a game reviewed while the tab was hidden says nothing about speed.

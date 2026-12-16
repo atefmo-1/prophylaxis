@@ -252,6 +252,11 @@ export function Compare({ player }: { player: string | null }) {
         <div className="cmp-status" role="status">
           {status.kind === "loading" && <p>{status.step}</p>}
           {status.kind === "error" && <p className="cmp-error">{status.message}</p>}
+          {status.kind === "error" && status.engine && (
+            <button type="button" className="pbtn" onClick={cmp.retry}>
+              Try again
+            </button>
+          )}
           {status.kind === "waiting" && <p>Your own games are being reviewed first; {name}'s start right after.</p>}
           {status.kind === "reviewing" && (
             <>

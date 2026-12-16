@@ -1,5 +1,6 @@
 // How the background review is going: a compact line in the top bar, and a full view for when there's nothing to
 // show yet (your first game replays on the board as Stockfish reads it).
+import { useEffect, useState } from "react";
 import { nameOf, siteName } from "../lib/player";
 import { timeLeft } from "../lib/format";
 import { useCurrentComparison } from "../library/Comparison";
@@ -13,13 +14,16 @@ import "./progress.css";
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 export function ProgressPill() {
-  const { pause, resume, player } = useLibrary();
+  const { pause, resume, player, retry } = useLibrary();
   const status = useLibraryStatus();
   if (status.kind === "checking") return <span className="pill">Checking {siteName(player ?? "")} for new games…</span>;
   if (status.kind === "error")
     return (
       <span className="pill pill--error" title={status.message}>
-        Couldn't load your games
+        {failure(status.engine)}
+        <button type="button" className="pill-retry" onClick={retry}>
+          Try again
+        </button>
       </span>
     );
   if (status.kind !== "analysing") return null;
@@ -49,26 +53,28 @@ export function ProgressPill() {
   );
 }
 
+export const failure = (engine: boolean) => (engine ? "The chess engine didn't load" : "Couldn't load your games");
+
 export const pausedLabel = (reason: "you" | "battery") => (reason === "battery" ? "paused while the battery is low" : "paused");
 
 /** Shown while the player has no reviewed games yet. */
 export function FirstReview() {
-  const { player, resume } = useLibrary();
+  const { player, resume, retry } = useLibrary();
   const status = useLibraryStatus();
 
   if (status.kind === "error")
     return (
       <div className="first">
-        <h1>Couldn't load your games</h1>
+        <h1>{failure(status.engine)}</h1>
         <p className="first-line">{status.message}</p>
+        <button type="button" className="pbtn" onClick={retry}>
+          Try again
+        </button>
       </div>
     );
   if (status.kind !== "analysing" || !status.current)
     return status.kind === "checking" ? (
-      <div className="first">
-        <h1>Loading your games from {siteName(player ?? "")}…</h1>
-        <p className="first-line">This takes a few seconds.</p>
-      </div>
+      <Loading site={siteName(player ?? "")} />
     ) : (
       <div className="first">
         <h1>No games to review yet</h1>
@@ -125,6 +131,25 @@ export function FirstReview() {
           </button>
         </p>
       )}
+    </div>
+  );
+}
+
+const SLOW_MS = 10_000;
+
+/** Before the first review: the games and the chess engine (1.8 MB) are downloading. */
+function Loading({ site }: { site: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <div className="first">
+      <h1>Loading your games from {site}…</h1>
+      <p className="first-line" aria-live="polite">
+        {slow ? "This is taking longer than usual, probably because of a slow connection. Still trying." : "This takes a few seconds."}
+      </p>
     </div>
   );
 }

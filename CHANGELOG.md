@@ -2,6 +2,12 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 16, 2026
+
+- **No more endless "Loading your games":** if the chess engine's file didn't arrive, the page waited for ever without
+  saying so. It's now asked for up to three times, the engines that do start carry on without the others, and if none
+  does the page says what happened and has a "Try again" button. Compare does the same.
+
 ## December 15, 2026
 
 - **Trapped pieces named much better:** on 17,654 mistakes from chess.com games the model never saw, a trapped piece the

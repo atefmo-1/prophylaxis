@@ -3,7 +3,7 @@ import { nameOf, profileUrl, siteName } from "./lib/player";
 import { useEffect, useRef, useState } from "react";
 import { HoldButton } from "./components/HoldButton";
 import { Mark } from "./components/Mark";
-import { ComparePill, pausedLabel, ProgressPill } from "./components/Progress";
+import { ComparePill, failure, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
 import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
 import { extensionFits, MAKER, REPO, STORE, timeLeft } from "./lib/format";
@@ -61,7 +61,7 @@ function CountingSwitch() {
 
 /** The player this browser follows, with switching and deleting their data. */
 function PlayerMenu({ player }: { player: string }) {
-  const { leave, forgetPlayer, isSample, pause, resume } = useLibrary();
+  const { leave, forgetPlayer, isSample, pause, resume, retry } = useLibrary();
   const status = useLibraryStatus();
   const overview = useOverview();
   const player_ = overview.status === "ready" && !overview.data.empty ? overview.data.player : null;
@@ -98,6 +98,12 @@ function PlayerMenu({ player }: { player: string }) {
         <div className="me-theme">
           Theme <ThemeSwitch />
         </div>
+        {status.kind === "error" && (
+          <button type="button" onClick={retry}>
+            Try again
+            <span className="me-note">{failure(status.engine)}, so new games aren't being reviewed.</span>
+          </button>
+        )}
         {status.kind === "analysing" && (
           <button type="button" onClick={status.paused ? resume : pause}>
             {status.paused ? "Resume reviewing" : "Pause reviewing"}

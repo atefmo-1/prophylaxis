@@ -136,9 +136,9 @@ Stockfish is GPLv3; its licence ships with the site and the extension in `engine
 ```bash
 uv run pytest                                      # grading (incl. Brilliant and Book), openings, intervals, tactic rules
 (cd ml && uv run pytest)                           # tactic classifier: data, features, duplicate positions, encoder parity with TypeScript
-npm --prefix web test                              # 80 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks
+npm --prefix web test                              # 87 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks, an engine that breaks
 npm --prefix web run typecheck
-npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, Habits, Practice, coming back, deleting, and Lichess; made-up games, real engine and models; runs before every deploy
+npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, Habits, Practice, coming back, deleting, Lichess, and the engine failing to load; made-up games, real engine and models; runs before every deploy
 node web/scripts/check-grading.ts                            # Brilliant and Book in TypeScript give Python's answers
 node web/scripts/check-maia.ts tests/fixtures/maia.json      # Maia's encoding matches the authors' code; the shipped model matches PyTorch
 node web/scripts/check-review.mjs                            # the review in Chrome with the sample player: summary, key moment, wrong and right tries (dev server running)

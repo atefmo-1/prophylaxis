@@ -2,12 +2,13 @@
 // reviewed in this browser exactly like the player's own (and kept under their name, so the next comparison is
 // instant), then the same statistics for both.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EngineFailed } from "../analysis/engine";
 import { NODES, type ChessComGame } from "../analysis/review";
 import { ANALYSIS_VERSION, overview as buildOverview, rescored, type StoredGame } from "../analysis/stats";
 import type { Overview } from "../types";
 import { fetchGames, findPlayer, gameId } from "./games";
 import { nameOf, siteName, siteOf } from "../lib/player";
-import { getDevice, inView, pliesOf } from "./device";
+import { getDevice, inView, pliesOf, type Device } from "./device";
 import { useLibraryStatus } from "./Library";
 import { reviewGame } from "./reviewer";
 import { remember } from "./compared";
@@ -50,7 +51,7 @@ export type CompareStatus =
   | { kind: "waiting" } // the player's own games are reviewed first
   | { kind: "reviewing"; done: number; total: number; eta: number | null } // no estimate until a game is timed
   | { kind: "ready" }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; engine?: boolean }; // `engine`: the chess engine didn't load; retry() tries again
 
 const method = { engine: "Stockfish 19 Lite", nodes: NODES, analysis_version: ANALYSIS_VERSION };
 
@@ -74,6 +75,7 @@ export function useComparison(name: string | null, timeClass: string | null, sam
   const inFlight = useRef<number | null>(null); // the run whose game the engines are reviewing right now
   const busyNow = useRef(busy);
   busyNow.current = busy;
+  const [attempt, setAttempt] = useState(0); // goes up when the player asks to try again
   const pace = useRef({ ms: 0, plies: 0 }); // what this comparison's games actually took, for the time left
 
   // Who they are, what's already reviewed, and which of their games to review.
@@ -82,7 +84,7 @@ export function useComparison(name: string | null, timeClass: string | null, sam
     const live = () => run.current === token;
     // A game still being reviewed for the previous comparison would hold up this one's: stop it, unless the
     // player's own queue is running, which shares the engines.
-    if (inFlight.current !== null && !busyNow.current) void getDevice().then((d) => d.pool.cancel());
+    if (inFlight.current !== null && !busyNow.current) void getDevice().then((d) => d.pool.cancel(), () => undefined);
     inFlight.current = null;
     setPlayer(null);
     setStored([]);
@@ -127,7 +129,14 @@ export function useComparison(name: string | null, timeClass: string | null, sam
     // The game is kept even if the player's own queue started meanwhile; only another comparison makes it moot.
     const current = () => run.current === token;
     (async () => {
-      const dev = await getDevice();
+      const noEngine = (e: EngineFailed) => current() && setStatus({ kind: "error", message: e.message, engine: true });
+      setStatus((s) => (s.kind === "reviewing" ? s : { kind: "loading", step: "Starting the chess engine…" }));
+      let dev: Device;
+      try {
+        dev = await getDevice();
+      } catch (e) {
+        return void noEngine(e as EngineFailed);
+      }
       // The time left, from what this comparison's games took: the device's stored speed can be stale (measured while
       // the machine was busy), and the first game takes only seconds on a laptop.
       const { ms, plies: seen } = pace.current;
@@ -153,7 +162,8 @@ export function useComparison(name: string | null, timeClass: string | null, sam
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);
         // The sample rival's games ship already reviewed; reviewing one here (a dev server without them) isn't a use.
         if (player !== SAMPLE_RIVAL) countGameReviewed("compare");
-      } catch {
+      } catch (e) {
+        if (e instanceof EngineFailed) return void noEngine(e); // the game stays on the list
         // A game that can't be read is left out.
       } finally {
         if (inFlight.current === token) inFlight.current = null;
@@ -163,7 +173,7 @@ export function useComparison(name: string | null, timeClass: string | null, sam
     return () => {
       stopped = true;
     };
-  }, [player, todo, busy, chosen.length]);
+  }, [player, todo, busy, chosen.length, attempt]);
 
   const theirs = useMemo(() => {
     const ids = new Set(chosen);
@@ -173,7 +183,7 @@ export function useComparison(name: string | null, timeClass: string | null, sam
     () => (player && theirs.length ? buildOverview(theirs, player, method) : null),
     [theirs, player],
   );
-  return { status, player, theirs, overview, total: chosen.length };
+  return { status, player, theirs, overview, total: chosen.length, retry: () => setAttempt((n) => n + 1) };
 }
 
 /** The player's own side of the comparison: their latest games in the same time control. */

@@ -9,6 +9,7 @@ import type { Color, GameSummary, Overview, PracticePosition } from "../types";
 import { habitsToExtension, helloExtension, reviewsFromExtension } from "./bridge";
 import { fetchGames, findPlayer, gameId } from "./games";
 import { isPlayer, siteOf, type Site } from "../lib/player";
+import { EngineFailed } from "../analysis/engine";
 import { getDevice, inView, pliesOf, type Device } from "./device";
 import { forgetCompared } from "./compared";
 import { getHuman, getTactics, reviewGame, withHuman } from "./reviewer";
@@ -120,7 +121,8 @@ export type LibraryStatus =
   | { kind: "checking" }
   // `loading`: a first Lichess visit's other games are still arriving, so `total` and `eta` cover the newest game only.
   | { kind: "analysing"; done: number; total: number; current: Current | null; eta: number; paused: Paused; loading?: boolean }
-  | { kind: "error"; message: string };
+  // `engine`: the chess engine didn't load, rather than the games.
+  | { kind: "error"; message: string; engine: boolean };
 
 interface LibraryValue {
   player: string | null;
@@ -133,6 +135,8 @@ interface LibraryValue {
   /** The next games that could be reviewed after these, and about how long they'd take; null when there are none. */
   more: { games: number; eta: number; span: number } | null;
   reviewMore: () => void;
+  /** After an error: looks for games, and starts the engine, again. */
+  retry: () => void;
   /** Why reviewing is on hold (the player paused it, or the battery is low), or null. */
   paused: Paused;
   pause: () => void;
@@ -254,6 +258,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
       }
       const done = new Set(have.filter((s) => s.version === ANALYSIS_VERSION).map((s) => s.review.game.id));
       const ready = getDevice(); // a second's speed check the first time, while the games arrive
+      ready.catch(() => undefined); // if it fails, that's reported where it's awaited below
       // Lichess sends a player's games at about 24 a second to visitors who aren't signed in, so 100 games take
       // about 4 s, but the newest arrives in under half a second. On a first visit, the newest is asked for alone and
       // reviewed while the rest load.
@@ -296,7 +301,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         todo = games.slice(0, target).filter((g) => !done.has(gameId(g)));
       }
     } catch (e) {
-      if (live()) setStatus({ kind: "error", message: (e as Error).message });
+      if (live()) setStatus({ kind: "error", message: (e as Error).message, engine: e instanceof EngineFailed });
       return;
     }
     plies.push(...todo.map((g) => pliesOf(g.pgn)));
@@ -355,7 +360,12 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           countEvent("first-review-done");
           first = false;
         }
-      } catch {
+      } catch (e) {
+        // Without an engine the other games would fail the same way, so stop here; a retry carries on from this one.
+        if (e instanceof EngineFailed) {
+          if (live()) setStatus({ kind: "error", message: e.message, engine: true });
+          return;
+        }
         // A game the analysis can't read (a broken PGN, a variant that slipped through) is skipped; so is one
         // stopped because the player changed.
       }
@@ -470,6 +480,10 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     sync(player, run.current, storedRef.current);
   }, [player, more, sync]);
 
+  const retry = useCallback(() => {
+    if (player && statusRef.current.kind === "error") sync(player, run.current, storedRef.current);
+  }, [player, sync]);
+
   const startSample = useCallback(() => {
     writePlayer(SAMPLE);
     setPlayer(SAMPLE);
@@ -516,8 +530,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [player, watched, derived.overview]);
 
   const value = useMemo<LibraryValue>(
-    () => ({ player, loaded, stored, ...derived, isSample: player === SAMPLE, more, reviewMore, paused: pausedNow, pause, resume, start, startSample, leave, forgetPlayer }),
-    [player, loaded, stored, derived, more, reviewMore, pausedNow, pause, resume, start, startSample, leave, forgetPlayer],
+    () => ({ player, loaded, stored, ...derived, isSample: player === SAMPLE, more, reviewMore, retry, paused: pausedNow, pause, resume, start, startSample, leave, forgetPlayer }),
+    [player, loaded, stored, derived, more, reviewMore, retry, pausedNow, pause, resume, start, startSample, leave, forgetPlayer],
   );
 
   return (

@@ -171,6 +171,7 @@
   color: var(--c-ink-2);
 }
 
+.pill-retry,
 .first-paused button {
   padding: 0;
   border: 0;

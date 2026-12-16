@@ -1,6 +1,7 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
 // first review being read live, its key moments retried, the other games, Habits, Practice, Games, Openings, a phone,
-// coming back after a new game, deleting everything, and a Lichess player's first visit.
+// coming back after a new game, deleting everything, a Lichess player's first visit, and the chess engine's files
+// failing to arrive.
 //
 // chess.com and Lichess are played by this script: Chrome is told that every address outside this machine is a small
 // server here, which answers their public APIs with a few of the sample player's made-up games (public/sample/). So no
@@ -100,12 +101,31 @@ function lichess(url) {
 // --- The site, served the way GitHub Pages does: from /prophylaxis/, a missing file is a 404 ------------------------
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2" };
+/**
+ * How the engine's files fail, when a step wants them to: given "script" or "data" and how many times it has been asked
+ * for, an HTTP status, "cut" for a download that breaks off half way, or nothing to answer normally.
+ */
+let sabotage = null;
+let requests = { script: 0, data: 0 };
+const breakEngine = (how) => ((sabotage = how), (requests = { script: 0, data: 0 }));
+
 const server = createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
   let file = path.startsWith("/prophylaxis/") ? normalize(join(dist, path.slice("/prophylaxis/".length))) : "";
   if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
   if (!file.startsWith(dist) || !existsSync(file)) return void res.writeHead(404).end();
-  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  const type = TYPES[extname(file)] ?? "application/octet-stream";
+  if (sabotage && path.includes("/engine/")) {
+    const kind = path.endsWith(".wasm") ? "data" : "script";
+    const fault = sabotage(kind, ++requests[kind]);
+    if (fault === "cut") {
+      const whole = readFileSync(file);
+      res.writeHead(200, { "content-type": type, "content-length": whole.length }).write(whole.subarray(0, whole.length / 2));
+      return void setTimeout(() => res.destroy(), 100);
+    }
+    if (fault) return void res.writeHead(fault).end();
+  }
+  res.writeHead(200, { "content-type": type }).end(readFileSync(file));
 });
 await new Promise((r) => server.listen(0, "localhost", r));
 const origin = `http://localhost:${server.address().port}`;
@@ -153,9 +173,10 @@ async function newVisitor() {
   }, CORES);
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  const broken = (url) => sabotage !== null && !!url?.includes("/engine/"); // failing because this test makes it fail
   // A player the sites don't know is a 404, which Chrome also logs.
-  page.on("console", (m) => m.type() === "error" && !/status of 404/.test(m.text()) && problems.push(`console: ${m.text()}`));
-  page.on("response", (r) => r.url().startsWith(origin) && r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+  page.on("console", (m) => m.type() === "error" && !/status of 404/.test(m.text()) && !broken(m.location().url) && problems.push(`console: ${m.text()}`));
+  page.on("response", (r) => r.url().startsWith(origin) && r.status() >= 400 && !broken(r.url()) && problems.push(`${r.status()} ${r.url()}`));
 }
 
 // --- Reading and using the page --------------------------------------------------------------------------------------
@@ -398,6 +419,49 @@ try {
     assert.equal(await text(".summary h2"), reviewed.get("s21").game.ending);
     await until("both reviews", async () => !(await page.$(".pill")) && (await saved()).games.length === 2, 2 * REVIEW_MS);
     return checkReviews(["s21", "s19"]);
+  });
+
+  // The engine is a small script for each worker and one large data file. A worker whose data file fails says nothing
+  // at all, which used to leave "Loading your games…" on the screen for ever.
+  const engines = () => page.evaluate(() => JSON.parse(localStorage.getItem("prophylaxis.device"))?.engines);
+  const ENGINE_MS = 60_000; // for the site to notice and say so
+
+  onChessCom = take([FIRST[0]]);
+  await newVisitor();
+  await step("engine files that fail at first are fetched again, without a word", async () => {
+    breakEngine((kind, n) => (kind === "data" ? ["cut", 503][n - 1] : n === 1 && 503));
+    await page.goto(site, { waitUntil: "networkidle0" });
+    await enter(user);
+    await sees(".summary", REVIEW_MS);
+    assert.equal(requests.data, 3, "the data file was asked for again after each failure, and then shared by every engine");
+    assert.equal(await engines(), CORES - 1, "engines running");
+    return checkReviews([FIRST[0]]);
+  });
+
+  await newVisitor();
+  await step("with no engine at all, the page says so, and trying again works", async () => {
+    breakEngine((kind) => kind === "data" && 503);
+    await page.goto(site, { waitUntil: "networkidle0" });
+    await enter(user);
+    await until("the explanation", async () => /chess engine didn't load/.test(await text(".first h1")), ENGINE_MS);
+    assert.match(await text(".first-line"), /Check your connection/);
+    breakEngine(null);
+    await press("Try again");
+    await sees(".summary", REVIEW_MS);
+    return checkReviews([FIRST[0]]);
+  });
+
+  await step("coming back without an engine keeps the reviews; some engines are enough to carry on", async () => {
+    onChessCom = take([FIRST[0], LATER]);
+    breakEngine((kind) => kind === "data" && 503);
+    await page.reload({ waitUntil: "load" });
+    await sees(".summary");
+    await until("the notice", async () => /chess engine didn't load/.test(await text(".pill")), ENGINE_MS);
+    breakEngine((kind, n) => kind === "script" && n > 4 && 503);
+    await press("Try again");
+    await until("the new game's review", async () => !(await page.$(".pill")) && (await saved()).games.length === 2, REVIEW_MS);
+    assert.equal(await engines(), 4, "engines running");
+    breakEngine(null);
   });
 
   console.log(`\nThe whole visit works: ${Math.round((Date.now() - began) / 1000)} s`);
