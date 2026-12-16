@@ -1,7 +1,7 @@
 # Chrome Web Store listing
 
 **Status:** published. Version 0.1.0 was submitted on 2026-11-28 and was live by 2026-12-12; 0.1.1 is live since
-2026-12-14. Version 0.1.2 is built and not uploaded yet. Item ID
+2026-12-14. Version 0.1.2 was submitted on 2026-12-15. Item ID
 `bgodmljmfmalkipeaobgmeefpmimneom`: https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom
 
 Everything the Chrome Web Store's forms ask for, ready to paste. The images in this folder come from the sample
