@@ -2,16 +2,23 @@
 // first review being read live, its key moments retried, the other games, Habits, Practice, Games, Openings, a phone,
 // coming back after a new game, deleting everything, and a Lichess player's first visit.
 //
-// chess.com and Lichess are played by this script: it answers their public APIs with a few of the sample player's
-// made-up games (public/sample/), so no real player's games are used and the result doesn't depend on either site
-// being up. Everything else is real: Stockfish, the tactic model and Maia run as they do for a visitor. Any request to
-// another address fails the test, because the site promises games never leave the browser.
+// chess.com and Lichess are played by this script: Chrome is told that every address outside this machine is a small
+// server here, which answers their public APIs with a few of the sample player's made-up games (public/sample/). So no
+// real player's games are used, and the result doesn't depend on either site being up. Everything else is real:
+// Stockfish, the tactic model and Maia run as they do for a visitor. Any request to another address fails the test,
+// because the site promises games never leave the browser.
+//
+// (Answering through Puppeteer's request interception instead looks simpler, but on GitHub's machines it left an
+// engine waiting for ever for its file in 19 of 60 tries; without it, or in plain Chrome, 0 of 60.)
 //
 //   npm run build && npm run test:journey            # or: node scripts/check-journey.mjs [folder for a screenshot on failure]
 // Chrome is found in its usual place; set CHROME_PATH to use another.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
+import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 import { gameAccuracy } from "../src/analysis/grading.ts";
@@ -43,8 +50,10 @@ for (const r of reviewed.values()) {
   [r.game.accuracy, r.game.opp_accuracy] = r.game.color === "white" ? [white, black] : [black, white];
 }
 const take = (ids) => ids.map((id) => byId.get(id) ?? assert.fail(`the sample has no game ${id}`));
-// Short games with mistakes to find, oldest first. s31 is the one "played" between the two visits.
-const FIRST = ["s02", "s05", "s12", "s21", "s29"];
+// Short games with mistakes to find, oldest first. The simple rules name most mistakes themselves; s20 has one that only
+// the tactic model names, so without it the model would load but never be asked. s31 is "played" between the two visits.
+const FIRST = ["s02", "s05", "s12", "s20", "s29"];
+const NAMED_BY_MODEL = "s20";
 const LATER = "s31";
 const NEWEST = reviewed.get(FIRST.at(-1));
 
@@ -102,16 +111,37 @@ await new Promise((r) => server.listen(0, "localhost", r));
 const origin = `http://localhost:${server.address().port}`;
 const site = `${origin}/prophylaxis/`;
 
+// --- Every other address ---------------------------------------------------------------------------------------------
+
+const problems = []; // page errors, failed files, requests to anywhere else: each one fails the test
+const asked = []; // what the site asked chess.com and Lichess for
+
+const keys = mkdtempSync(join(tmpdir(), "journey-"));
+const [key, cert] = [join(keys, "key.pem"), join(keys, "cert.pem")];
+execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=journey", "-keyout", key, "-out", cert], { stdio: "ignore" });
+const outside = createSecureServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
+  const url = `https://${req.headers.host}${req.url}`;
+  const api = url.startsWith(`${CHESSCOM}/`) ? chesscom : url.startsWith(`${LICHESS}/`) ? lichess : null;
+  if (!api || req.method !== "GET") {
+    // Chrome's own traffic (updates and the like) comes from no page, and says so or doesn't say.
+    if ((req.headers["sec-fetch-site"] ?? "none") !== "none") problems.push(`the site contacted ${req.method} ${url}`);
+    return void res.writeHead(404).end();
+  }
+  asked.push(url);
+  const body = api(url);
+  res.writeHead(body === null ? 404 : 200, { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-cache" });
+  res.end(body === null ? "{}" : typeof body === "string" ? body : JSON.stringify(body));
+});
+await new Promise((r) => outside.listen(0, "localhost", r));
+
 const browser = await puppeteer.launch({
   executablePath: chrome,
   headless: true,
   defaultViewport: { width: 1280, height: 860 },
-  // A second lock behind the request check below: nothing but this machine can be reached, workers included.
-  args: ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost"],
+  // The server above isn't really chess.com, so its certificate has to be let through: for the whole browser, since
+  // Puppeteer's acceptInsecureCerts leaves out workers, and what a worker sent elsewhere would go unseen.
+  args: [`--host-resolver-rules=MAP * localhost:${outside.address().port} , EXCLUDE localhost`, "--ignore-certificate-errors"],
 });
-
-const problems = []; // page errors, failed files, requests to anywhere else: each one fails the test
-const asked = []; // what the site asked chess.com and Lichess for
 let page;
 
 async function newVisitor() {
@@ -126,21 +156,6 @@ async function newVisitor() {
   // A player the sites don't know is a 404, which Chrome also logs.
   page.on("console", (m) => m.type() === "error" && !/status of 404/.test(m.text()) && problems.push(`console: ${m.text()}`));
   page.on("response", (r) => r.url().startsWith(origin) && r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
-  await page.setRequestInterception(true);
-  page.on("request", (req) => {
-    const url = req.url();
-    if (url.startsWith(origin) || /^(data|blob):/.test(url)) return void req.continue();
-    const api = url.startsWith(`${CHESSCOM}/`) ? chesscom : url.startsWith(`${LICHESS}/`) ? lichess : null;
-    if (!api || req.method() !== "GET" || req.postData()) {
-      problems.push(`the site contacted ${req.method()} ${url}`);
-      return void req.abort();
-    }
-    asked.push(url);
-    const body = api(url);
-    const headers = { "access-control-allow-origin": "*" };
-    if (body === null) req.respond({ status: 404, headers, contentType: "application/json", body: "{}" });
-    else req.respond({ status: 200, headers, contentType: "application/json", body: typeof body === "string" ? body : JSON.stringify(body) });
-  });
 }
 
 // --- Reading and using the page --------------------------------------------------------------------------------------
@@ -213,13 +228,16 @@ async function checkReviews(ids) {
     assert.equal(game.result, want.game.result, `${game.id}: the result`);
     assert.ok(s.tagged, `${game.id}: the tactic model read it`);
     assert.ok(s.human, `${game.id}: Maia read it`);
+    const named = (r) => r.moves.map((m) => `${m.ply} ${m.class} ${m.tags.map((t) => t.tag + (t.detail.source ? ` (${t.detail.source})` : "")).sort()}`);
+    assert.deepEqual(named(s.review), named(want), `${game.id}: each move's grade and what its mistake is called`);
+    if (game.id === NAMED_BY_MODEL) assert.ok(named(want).some((m) => m.includes("(model)")), `${game.id} no longer has a mistake the model names: pick another game`);
     for (const side of ["accuracy", "opp_accuracy"]) {
       const off = Math.abs(game[side] - want.game[side]);
       worst = Math.max(worst, off);
       assert.ok(off <= ACCURACY_TOLERANCE, `${game.id}: ${side} is ${game[side].toFixed(1)}, the sample's review has ${want.game[side].toFixed(1)}`);
     }
   }
-  return `accuracy within ${worst.toFixed(1)} points of the sample's`;
+  return `every grade and mistake name as in the sample, accuracy within ${worst.toFixed(1)} points`;
 }
 
 async function fitsPhone(route) {
@@ -391,4 +409,5 @@ try {
 } finally {
   await browser.close();
   server.close();
+  outside.close();
 }
