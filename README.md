@@ -87,6 +87,7 @@ chess.com or Lichess API ──► your browser: Stockfish 19 Lite (WebAssembly,
 | One game: engine lines, grades, tactic tags, puzzles for each mistake | `web/src/analysis/review.ts`, `motifs.ts`, `grading.ts` |
 | The trained tactic classifier, and how its tags combine with the rules' | `web/src/analysis/tactics.ts`, `tactics.worker.ts`, `planes.ts` |
 | Maia-3 on your mistakes: the rating map, the board encoding, findable and common-mistake sentences (study: `ml/results/maia.md`) | `web/src/analysis/maia.ts`, `maia.worker.ts`, `web/src/lib/explain.ts` |
+| Move sounds, made in code (no audio files), and which one a change on the board makes | `web/src/lib/sound.ts` |
 | Statistics across games: intervals, habits, skills, practice positions | `web/src/analysis/stats.ts` |
 | The opening tree | `web/src/lib/openingTree.ts`, `web/src/components/OpeningTree.tsx` |
 | Comparing with another player, and the tips for beating them | `web/src/library/compare.ts`, `web/src/library/Comparison.tsx`, `web/src/lib/tips.ts` |
@@ -136,9 +137,9 @@ Stockfish is GPLv3; its licence ships with the site and the extension in `engine
 ```bash
 uv run pytest                                      # grading (incl. Brilliant and Book), openings, intervals, tactic rules
 (cd ml && uv run pytest)                           # tactic classifier: data, features, duplicate positions, encoder parity with TypeScript
-npm --prefix web test                              # 93 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks, an engine that breaks or goes silent
+npm --prefix web test                              # 101 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks, an engine that breaks or goes silent, the move sounds
 npm --prefix web run typecheck
-npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, Habits, Practice, coming back, deleting, Lichess, and the engine failing to load, crashing or getting stuck; made-up games, real engine and models; runs before every deploy
+npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, move sounds, Habits, Practice, coming back, deleting, Lichess, and the engine failing to load, crashing or getting stuck; made-up games, real engine and models; runs before every deploy
 node web/scripts/check-grading.ts                            # Brilliant and Book in TypeScript give Python's answers
 node web/scripts/check-maia.ts tests/fixtures/maia.json      # Maia's encoding matches the authors' code; the shipped model matches PyTorch
 node web/scripts/check-review.mjs                            # the review in Chrome with the sample player: summary, key moment, wrong and right tries (dev server running)

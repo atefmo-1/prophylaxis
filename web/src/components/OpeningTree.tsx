@@ -105,7 +105,7 @@ export function OpeningTree({
   return (
     <div className="otree">
       <div className="otree-board">
-        <Board fen={at.fen} orientation={color} lastMove={at.uci} coordinates label={name ?? "Starting position"} />
+        <Board fen={at.fen} orientation={color} lastMove={at.uci} coordinates label={name ?? "Starting position"} sounds />
       </div>
       <div className="otree-side" ref={side}>
         <div className="otree-top">

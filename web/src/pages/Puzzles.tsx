@@ -183,6 +183,7 @@ function PuzzleBoard(props: {
             check={isCheck(fen)}
             movable={movable}
             label={solving ? `Find the best move for ${solver}` : `Puzzle position, ${solver} to play`}
+            sounds
           />
         </div>
         <div className="rv-bottom" />

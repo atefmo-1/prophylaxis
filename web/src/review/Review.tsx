@@ -164,7 +164,7 @@ export function Review({ id, ply }: { id: string | null; ply: number | null }) {
   const position = list.findIndex((g) => g.id === review.data.game.id);
   const newer = position > 0 ? list[position - 1].id : null;
   const older = position >= 0 && position < list.length - 1 ? list[position + 1].id : null;
-  return <ReviewView key={review.data.game.id} review={review.data} player={player ? nameOf(player) : "You"} initialPly={ply} newer={newer} older={older} />;
+  return <ReviewView key={review.data.game.id} review={review.data} player={player ? nameOf(player) : "You"} initialPly={ply} newer={newer} older={older} sounds />;
 }
 
 /** The review for one game's data. Also used by the Chrome extension's side panel. */
@@ -175,6 +175,7 @@ export function ReviewView({
   newer = null,
   older = null,
   startMode = "summary",
+  sounds = false,
 }: {
   review: ReviewData;
   player?: string;
@@ -182,6 +183,8 @@ export function ReviewView({
   newer?: string | null;
   older?: string | null;
   startMode?: "summary" | "moments";
+  /** Pieces make a sound when they move. Not in the extension: it sits beside chess.com's own board, which has its own. */
+  sounds?: boolean;
 }) {
   const g = review.game;
   const n = review.moves.length;
@@ -442,7 +445,7 @@ export function ReviewView({
           <EvalBar whiteWin={whiteWin} orientation={g.color} />
         </div>
         <div className="rv-board">
-          <Board fen={fen} orientation={g.color} lastMove={lastMove} check={check} arrows={arrows} badge={badge} movable={movable} label={boardLabel} />
+          <Board fen={fen} orientation={g.color} lastMove={lastMove} check={check} arrows={arrows} badge={badge} movable={movable} label={boardLabel} sounds={sounds} />
         </div>
         <div className="rv-bottom">
           <PlayerStrip {...me} you />

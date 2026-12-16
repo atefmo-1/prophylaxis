@@ -4,6 +4,8 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 16, 2026
 
+- **Pieces make a sound when they move:** one each for a move, a capture, castling and a check, in Review, Practice,
+  puzzles and the opening tree. Turn them off under "Move sounds" in the player menu.
 - **No more endless "Loading your games":** if the chess engine's file didn't arrive, the page waited for ever without
   saying so. It's now asked for up to three times, the engines that do start carry on without the others, and if none
   does the page says what happened and has a "Try again" button. Compare does the same.

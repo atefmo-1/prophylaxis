@@ -232,6 +232,7 @@ function Session({
             movable={movable}
             arrows={drawn.arrows}
             label={trying ? `Find a better move for ${p.color}` : "Solution"}
+            sounds
           />
         </div>
         <div className="rv-bottom" />

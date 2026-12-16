@@ -9,6 +9,8 @@ import { makeSquare, parseUci } from "chessops/util";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "chessground/assets/chessground.base.css";
 import "chessground/assets/chessground.cburnett.css";
+import { dragToUci, playUci, sanOf } from "../lib/rules";
+import { play, soundBetween, soundOf } from "../lib/sound";
 import type { MoveClass } from "../types";
 import { ClassIcon } from "./ClassIcon";
 
@@ -35,6 +37,8 @@ interface Props {
   movable?: Movable | null;
   label: string;
   coordinates?: boolean;
+  /** Pieces make a sound when they move. For boards the player moves, not ones that play by themselves. */
+  sounds?: boolean;
 }
 
 const squares = (uci: string): [Key, Key] => [uci.slice(0, 2) as Key, uci.slice(2, 4) as Key];
@@ -96,7 +100,7 @@ function readMove(fen: string, text: string): [string, string] | null {
  * Making a move without a mouse: a field that appears over the bottom of the board when it's reached with Tab, so
  * key moments, practice and puzzles can be played from the keyboard or a screen reader.
  */
-function MoveEntry({ fen, movable }: { fen: string; movable: Movable }) {
+function MoveEntry({ fen, movable, onMove }: { fen: string; movable: Movable; onMove: Movable["onMove"] }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const submit = (e: FormEvent) => {
@@ -108,7 +112,7 @@ function MoveEntry({ fen, movable }: { fen: string; movable: Movable }) {
     }
     setText("");
     setError("");
-    movable.onMove(move[0], move[1]);
+    onMove(move[0], move[1]);
   };
   return (
     <form className="board-type" onSubmit={submit}>
@@ -133,11 +137,25 @@ function MoveEntry({ fen, movable }: { fen: string; movable: Movable }) {
 
 /** Chessground owns the DOM inside the wrapper; React feeds it config. Optionally playable, with a grade badge. */
 export function Board(props: Props) {
-  const { fen, orientation, lastMove, check = false, arrows = NO_ARROWS, badge, movable, label, coordinates = true } = props;
+  const { fen, orientation, lastMove, check = false, arrows = NO_ARROWS, badge, movable, label, coordinates = true, sounds = false } = props;
   const el = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const latest = useRef(props);
   latest.current = props;
+
+  // A move made on the board sounds as the piece lands. The position it leads to then comes back as a new `fen` (if it was
+  // the right move), which mustn't sound again.
+  const shown = useRef(fen);
+  const heard = useRef<string | null>(null);
+  const onMove = (orig: string, dest: string) => {
+    const p = latest.current;
+    if (p.sounds) {
+      const uci = dragToUci(p.fen, orig, dest);
+      play(soundOf(sanOf(p.fen, uci)));
+      heard.current = playUci(p.fen, uci);
+    }
+    p.movable?.onMove(orig, dest);
+  };
 
   // Created at the real position, so the first paint never animates in from the starting position.
   useEffect(() => {
@@ -148,7 +166,7 @@ export function Board(props: Props) {
       coordinates,
       animation: { enabled: !matchMedia("(prefers-reduced-motion: reduce)").matches, duration: 180 },
       highlight: { lastMove: true, check: true },
-      events: { move: (orig, dest) => latest.current.movable?.onMove(orig, dest) },
+      events: { move: onMove },
       drawable: { enabled: false, visible: true, brushes: BRUSHES as never, autoShapes: shapesFor(p.arrows ?? NO_ARROWS) },
     });
     return () => {
@@ -162,7 +180,10 @@ export function Board(props: Props) {
     if (!board) return;
     board.set(config({ fen, orientation, lastMove, check, movable }));
     board.setAutoShapes(shapesFor(arrows));
-  }, [fen, orientation, lastMove, check, arrows, movable]);
+    if (sounds && fen !== heard.current) play(soundBetween(shown.current, fen, lastMove));
+    shown.current = fen;
+    heard.current = null;
+  }, [fen, orientation, lastMove, check, arrows, movable, sounds]);
 
   // Badge position: the top-right corner of the square, in board percentages.
   let badgeStyle: React.CSSProperties | undefined;
@@ -182,7 +203,7 @@ export function Board(props: Props) {
           <ClassIcon cls={badge.cls} size={26} />
         </span>
       )}
-      {movable && <MoveEntry fen={fen} movable={movable} />}
+      {movable && <MoveEntry fen={fen} movable={movable} onMove={onMove} />}
     </div>
   );
 }

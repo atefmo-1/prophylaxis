@@ -195,6 +195,13 @@ async function newVisitor() {
     Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => cores });
     Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 8 });
     delete Navigator.prototype.getBattery; // the site waits while a laptop's battery is low
+    // Which sounds were played, told apart by their lengths (src/lib/sound.ts).
+    window.heard = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...given) {
+      window.heard.push({ 20: "move", 24: "capture", 32: "castle", 45: "check" }[Math.round(this.buffer.duration * 100)] ?? this.buffer.duration);
+      return start.apply(this, given);
+    };
   }, CORES);
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
@@ -219,6 +226,8 @@ const until = async (what, check, ms = 20_000) => {
 const sees = (sel, ms) => until(sel, () => page.$(sel), ms);
 const button = (label) => until(`a "${label}" button`, async () => (await page.$$(`xpath/.//button[contains(normalize-space(.), "${label}")]`)).at(0));
 const press = async (label) => (await button(label)).click();
+/** The sounds played since this was last asked. */
+const heard = () => page.evaluate(() => window.heard.splice(0));
 const open = (route) => page.evaluate((r) => void (location.hash = r), route);
 
 async function enter(name, where = "chess.com") {
@@ -345,17 +354,48 @@ try {
   await step("a key moment: a wrong try, the right move, and why", async () => {
     const review = (await saved()).games.find((s) => s.review.game.id === NEWEST.game.id).review;
     const move = review.moves[review.key_moments[0] - 1];
+    assert.deepEqual(await heard(), [], "the board that follows the engine is silent");
     await press("key moment");
     await until("the question", async () => /Find a better move/.test(await text(".coach h2")));
     const wrong = Object.entries(move.retry.wins).filter(([uci]) => !move.retry.accept.includes(uci)).sort((a, b) => a[1] - b[1])[0][0];
+    await heard();
     await play(wrong);
     await sees(".coach-feedback--no");
+    assert.equal((await heard()).length, 1, "sounds for a wrong try");
     assert.match(await text(".coach-feedback--no"), /Not quite: .+ leaves your chances at \d+%/);
     await play(move.retry.accept[0]);
     await sees(".coach-feedback--yes");
     assert.match(await text(".coach-feedback--yes"), /Good move/);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal((await heard()).length, 1, "sounds for the right move: once, as the piece lands");
     assert.match(await text(".coach-verdict"), /your chances went from \d+% to \d+%/);
     assert.ok(move.tags.length, "the mistake is named");
+  });
+
+  await step("pieces sound like what they do, and can be silenced", async () => {
+    const { moves } = NEWEST;
+    const kind = ({ san }) => (/[+#]/.test(san) ? "check" : san.startsWith("O-O") ? "castle" : san.includes("x") ? "capture" : "move");
+    const key = async (name) => (await page.keyboard.press(name), await new Promise((r) => setTimeout(r, 90)));
+    await page.evaluate(() => document.activeElement?.blur());
+    await key("Home");
+    await heard();
+    for (let i = 0; i < moves.length; i++) await key("ArrowRight");
+    const through = await heard();
+    assert.deepEqual(through, moves.map(kind), "the game, move by move");
+    const sounds = async (choice) => {
+      await page.click(".me summary");
+      await page.evaluate((c) => [...document.querySelectorAll('[aria-label="Move sounds"] button')].find((b) => b.textContent === c).click(), choice);
+      await page.keyboard.press("Escape");
+      await page.evaluate(() => document.activeElement?.blur());
+    };
+    await sounds("Off");
+    await key("ArrowLeft");
+    assert.deepEqual(await heard(), [], "sounds while they're off");
+    await sounds("On");
+    await new Promise((r) => setTimeout(r, 90)); // sounds closer together than this are dropped, for a held-down key
+    await key("ArrowLeft");
+    assert.equal((await heard()).length, 2, "one for turning them on, one for the move");
+    return Object.entries(Object.groupBy(through, (k) => k)).map(([k, all]) => `${all.length} ${k}`).join(", ");
   });
 
   await step("the other games are reviewed in the background", async () => {

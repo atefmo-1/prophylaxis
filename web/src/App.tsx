@@ -7,6 +7,7 @@ import { ComparePill, failure, pausedLabel, ProgressPill } from "./components/Pr
 import { useOverview } from "./data";
 import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
 import { extensionFits, MAKER, REPO, STORE, timeLeft } from "./lib/format";
+import { useSounds } from "./lib/sound";
 import { useTheme, type ThemeChoice } from "./lib/theme";
 import { ComparisonProvider, useCurrentComparison } from "./library/Comparison";
 import { LibraryProvider, useLibrary, useLibraryStatus } from "./library/Library";
@@ -38,6 +39,16 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 function ThemeSwitch() {
   const [choice, setChoice] = useTheme();
   return <Segmented className="theme" label="Colour theme" value={choice} onChange={setChoice} choices={THEMES} />;
+}
+
+const ON_OFF: { value: "on" | "off"; label: string }[] = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
+
+function SoundSwitch() {
+  const [on, setOn] = useSounds();
+  return <Segmented className="theme" label="Move sounds" value={on ? "on" : "off"} onChange={(v) => setOn(v === "on")} choices={ON_OFF} />;
 }
 
 /** Anonymous usage counts on or off for this browser (lib/analytics.ts). */
@@ -97,6 +108,9 @@ function PlayerMenu({ player }: { player: string }) {
       <div className="me-menu">
         <div className="me-theme">
           Theme <ThemeSwitch />
+        </div>
+        <div className="me-theme">
+          Move sounds <SoundSwitch />
         </div>
         {status.kind === "error" && (
           <button type="button" onClick={retry}>
