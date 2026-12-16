@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
+    "test:journey": "node scripts/check-journey.mjs",
     "build:extension": "tsc -b && vite build -c vite.extension.config.ts && vite build -c vite.content.config.ts",
     "pack:extension": "npm run build:extension && node scripts/pack-extension.mjs"
   },

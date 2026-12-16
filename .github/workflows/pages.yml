@@ -52,6 +52,18 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      # A whole visit in Chrome, on the files about to be published: a username, the review, a retry, Habits, Practice,
+      # coming back, deleting. chess.com and Lichess are stand-ins with made-up games; the engine and models are real.
+      - run: npm run test:journey -- "$RUNNER_TEMP"
+        working-directory: web
+        timeout-minutes: 15
+      # What the page looked like when it failed.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: journey-failed
+          path: ${{ runner.temp }}/journey-failed.png
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
