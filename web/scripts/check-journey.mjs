@@ -1,5 +1,5 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
-// first review being read live, its key moments retried, a move of your own tried, a copy saved and opened elsewhere, the other games, Habits, Practice, a puzzle, Games, Openings, a phone,
+// first review being read live, its key moments retried, a move of your own tried, a copy saved and opened elsewhere, the other games, Habits, Practice, a won game played out, a puzzle, Games, Openings, a phone,
 // coming back after a new game, deleting everything, moving from the old address to the new one, a Lichess player's first visit, the chess engine's files failing to
 // arrive, and engines that break in the middle of a game.
 //
@@ -498,6 +498,45 @@ try {
     }
     assert.match(await text("h1"), /^Session done: 1 of \d found$/);
     assert.match(await text(".session-recap li"), /back (tomorrow|in)/);
+  });
+
+  await step("a game you were winning is played out against the bot: a slip is caught and taken back", async () => {
+    await open("#/win");
+    await until("the list", async () => (await text("h1")) === "Win your won games");
+    // The newest game that was won at some point and not won, from the last point it was (lib/wins.ts).
+    const won = (await saved()).games
+      .map(({ review: r }) => {
+        if (r.game.result === "win") return null;
+        const fens = [r.start_fen, ...r.moves.map((m) => m.fen)];
+        const wins = [r.start_win_white, ...r.moves.map((m) => m.win_white)].map((w) => (r.game.color === "white" ? w : 100 - w));
+        for (let i = fens.length - 1; i >= 10; i--) if (fens[i].split(" ")[1] === r.game.color[0] && wins[i] >= 80 && wins[i - 2] >= 80) return { r, i };
+        return null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.r.game.t - a.r.game.t)[0];
+    if (!won) {
+      assert.match(await text(".page-top p"), /None of your reviewed games got away/);
+      return "none of these games was won and then not won";
+    }
+    await (await until("the link to play it", async () => (await page.$$('xpath/.//a[normalize-space(.)="Play the latest"]')).at(0))).click();
+    await until("the start", async () => /^You were winning here: \d+%/.test(await text(".coach h2")));
+    // The worst legal move by the review's own reading of the position, if the review has one; else any move.
+    const move = won.r.moves[won.i];
+    const worst = move?.retry ? Object.entries(move.retry.wins).sort((a, b) => a[1] - b[1])[0]?.[0] : null;
+    await play(worst ?? move.uci);
+    await until("the bot's answer or a slip", async () => /lets the win slip|^Your move\. They played/.test(await text(".coach h2")), 30_000);
+    let slip = "";
+    if (/lets the win slip/.test(await text(".coach h2"))) {
+      slip = await text(".coach h2");
+      await press("Take it back");
+      await until("the start again", async () => /^You were winning here/.test(await text(".coach h2")));
+      await play(move.best_uci ?? move.uci);
+      await until("the bot's answer", async () => /^Your move\. They played/.test(await text(".coach h2")), 30_000);
+    }
+    assert.match(await text(".coach p"), /Your winning chances after your last move: \d+%/);
+    await press("Start again");
+    await until("the start again", async () => /^You were winning here/.test(await text(".coach h2")));
+    return slip ? `caught: "${slip}"` : "the first move kept the win; the bot answered";
   });
 
   await step("a puzzle: a wrong try, then solved, each with its sound", async () => {

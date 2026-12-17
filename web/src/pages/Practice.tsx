@@ -5,7 +5,7 @@ import { Board, type Movable } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
 import { IconNext } from "../components/Icons";
 import { NotEnough } from "../components/Progress";
-import { useOverview, usePractice } from "../data";
+import { useOverview, usePractice, useWonGames } from "../data";
 import { countEvent } from "../lib/analytics";
 import { findableLine, HARD, plainReason, tagSentence } from "../lib/explain";
 import { exploreMove } from "../library/explore";
@@ -18,6 +18,7 @@ import { LineKey } from "../components/LineKey";
 import { dragToUci, legalDests, pieceAt, playUci, sanOf } from "../lib/rules";
 import { href } from "../router";
 import { EvalBar } from "../review/parts";
+import { loadReplays } from "../lib/wins";
 import type { Move, PracticePosition, TagInfo } from "../types";
 import "../review/review.css";
 import "./pages.css";
@@ -101,6 +102,9 @@ function Session({
   const [step, setStep] = useState(0);
   const [attempt, setAttempt] = useState<Attempt>(fresh);
   const [results, setResults] = useState<boolean[]>([]);
+  const won = useWonGames();
+  const replays = loadReplays();
+  const waiting = won.status === "ready" ? won.data.filter((g) => !replays.get(g.game)?.won).length : 0;
   const title = tag ? (info.get(tag)?.title ?? "Practice") : "Practice";
 
   if (session.length === 0) {
@@ -162,6 +166,11 @@ function Session({
           <button type="button" className="pbtn pbtn--primary" onClick={onAgain}>
             Another {SESSION}
           </button>
+          {waiting > 0 && (
+            <a className="pbtn" href={href({ name: "win", id: null })}>
+              Win your won games
+            </a>
+          )}
           {hasPuzzles(tag) && (
             <a className="pbtn" href={href({ name: "puzzles", tag })}>
               {SESSION} puzzles like these
@@ -317,6 +326,11 @@ function Session({
               )}
               </Notation>
             </div>
+            {waiting > 0 && (
+              <p className="practice-other">
+                Or <a href={href({ name: "win", id: null })}>win a game you were winning</a>: {waiting} to play out.
+              </p>
+            )}
           </div>
         </section>
       </div>

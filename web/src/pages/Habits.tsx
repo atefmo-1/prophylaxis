@@ -123,7 +123,15 @@ function Skills({ skills, played }: { skills: Skill[]; played: number }) {
               <tr key={s.key}>
                 <th scope="row">
                   {s.title}
-                  <small>{s.question}</small>
+                  <small>
+                    {s.question}
+                    {s.key === "converting" && s.recent !== null && s.recent < 100 && (
+                      <>
+                        {" "}
+                        <a href={href({ name: "win", id: null })}>Win the ones you didn't</a>
+                      </>
+                    )}
+                  </small>
                 </th>
                 <td className="num">
                   <b>{formatSkill(s, s.recent)}</b>

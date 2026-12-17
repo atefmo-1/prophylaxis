@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 //   #/patterns         weaknesses across games
 //   #/games            every game
 //   #/puzzles/<tag>    Lichess puzzles for a habit
+//   #/win/<id>         a game you were winning, played out against Maia (all of them without an id)
 //   #/openings         the opening tree of your games
 //   #/compare/<name>   you against another chess.com player
 const decode = (part: string) => {
@@ -23,6 +24,7 @@ export type Route =
   | { name: "games" }
   | { name: "practice"; tag: string | null }
   | { name: "puzzles"; tag: string | null }
+  | { name: "win"; id: string | null }
   | { name: "openings" }
   | { name: "compare"; player: string | null };
 
@@ -36,6 +38,7 @@ export function parse(hash: string): Route {
   if (parts[0] === "games") return { name: "games" };
   if (parts[0] === "practice") return { name: "practice", tag: parts[1] ?? null };
   if (parts[0] === "puzzles") return { name: "puzzles", tag: parts[1] ?? null };
+  if (parts[0] === "win") return { name: "win", id: parts[1] ?? null };
   if (parts[0] === "openings") return { name: "openings" };
   if (parts[0] === "compare") return { name: "compare", player: parts[1] ? decode(parts[1]) : null };
   return { name: "latest" };
@@ -63,6 +66,8 @@ function hashOf(route: Route): string {
       return `#/practice${route.tag ? `/${route.tag}` : ""}`;
     case "puzzles":
       return `#/puzzles${route.tag ? `/${route.tag}` : ""}`;
+    case "win":
+      return `#/win${route.id ? `/${route.id}` : ""}`;
     case "openings":
       return "#/openings";
     case "compare":

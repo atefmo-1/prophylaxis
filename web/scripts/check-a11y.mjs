@@ -15,6 +15,8 @@ const PAGES = [
   ["habits", "/?demo", "#/patterns"],
   ["practice", "/?demo", "#/practice"],
   ["puzzles", "/?demo", "#/puzzles/hangingPiece"],
+  ["won games", "/?demo", "#/win"],
+  ["won game", "/?demo", "#/win/s16"],
   ["games", "/?demo", "#/games"],
   ["openings", "/?demo", "#/openings"],
   ["compare", "/?demo", "#/compare/Sam"],

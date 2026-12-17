@@ -19,6 +19,7 @@ import { Habits } from "./pages/Habits";
 import { Openings } from "./pages/Openings";
 import { Practice } from "./pages/Practice";
 import { Puzzles } from "./pages/Puzzles";
+import { Wins } from "./pages/Wins";
 import { Start } from "./pages/Start";
 import { Review } from "./review/Review";
 import { href, useRoute, type Route } from "./router";
@@ -26,7 +27,7 @@ import { href, useRoute, type Route } from "./router";
 const NAV: { label: string; route: Route; match: Route["name"][] }[] = [
   { label: "Review", route: { name: "latest" }, match: ["latest", "game"] },
   { label: "Habits", route: { name: "patterns" }, match: ["patterns"] },
-  { label: "Practice", route: { name: "practice", tag: null }, match: ["practice", "puzzles"] },
+  { label: "Practice", route: { name: "practice", tag: null }, match: ["practice", "puzzles", "win"] },
   { label: "Games", route: { name: "games" }, match: ["games"] },
   { label: "Openings", route: { name: "openings" }, match: ["openings"] },
   { label: "Compare", route: { name: "compare", player: null }, match: ["compare"] },
@@ -238,7 +239,7 @@ export function App({ offerMove = false, nothingFound = false }: { offerMove?: b
 
 // The page names counted (lib/analytics.ts): which page, never which game or player.
 const PAGE_NAMES: Record<Route["name"], string> = {
-  latest: "review", game: "review", patterns: "habits", games: "games", practice: "practice", puzzles: "puzzles",
+  latest: "review", game: "review", patterns: "habits", games: "games", practice: "practice", puzzles: "puzzles", win: "win",
   openings: "openings", compare: "compare",
 };
 
@@ -278,6 +279,8 @@ function Shell({ onMove, nothingFound }: { onMove: ((tab: Window) => void) | nul
           <Practice tag={route.tag} />
         ) : route.name === "puzzles" ? (
           <Puzzles tag={route.tag} />
+        ) : route.name === "win" ? (
+          <Wins id={route.id} />
         ) : route.name === "games" ? (
           <Games />
         ) : route.name === "openings" ? (

@@ -20,12 +20,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 for (const [name, w, h, mobile] of [["desktop", 1440, 900, false], ["phone", 390, 844, true]]) {
   await page.setViewport({ width: w, height: h, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: mobile ? 2 : 1 });
-  for (const route of ["", "patterns", "games", "practice", "puzzles/hanging_piece", "openings", "compare/Sam"]) {
+  for (const route of ["", "patterns", "games", "practice", "puzzles/hanging_piece", "win", "win/s16", "openings", "compare/Sam"]) {
     await page.goto(`${base}/#/${route}`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await wait(600);
     const file = route.replace(/\//g, "-") || "review";
-    await page.screenshot({ path: `${out}/${file}-${name}${theme ? `-${theme}` : ""}.png`, fullPage: !["", "practice", "puzzles/hanging_piece"].includes(route) });
+    await page.screenshot({ path: `${out}/${file}-${name}${theme ? `-${theme}` : ""}.png`, fullPage: !["", "practice", "puzzles/hanging_piece", "win/s16"].includes(route) });
     // A phone widens its layout to fit content that overflows, so compare with the screen width, not innerWidth.
     const overflow = await page.evaluate((w) => document.documentElement.scrollWidth - w, w);
     if (overflow > 0) errors.push(`${route} ${name}: horizontal overflow ${overflow}px`);

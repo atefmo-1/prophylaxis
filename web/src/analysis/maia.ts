@@ -112,6 +112,13 @@ export function maiaRating(rating: number, map: [number, number][]): number {
   return Math.min(2600, Math.round(rating + y - x));
 }
 
+/** Both players' ratings on Maia's scale. Maia learned from Lichess games, so a Lichess rating is already on it (from
+ *  the map's lowest point up). (No lib/player import: scripts/check-maia.ts loads this file in Node.) */
+export function maiaRatings(model: Pick<HumanModel, "map">, game: { url: string; rating: number; opp_rating: number }): { self: number; oppo: number } {
+  const map = game.url.startsWith("https://lichess.org/") ? LICHESS_MAP : model.map;
+  return { self: maiaRating(game.rating, map), oppo: maiaRating(game.opp_rating, map) };
+}
+
 export interface HumanModel {
   /** Changes whenever the shipped model or the rating map does, so stored reviews can be annotated again. */
   version: string;
@@ -219,11 +226,7 @@ const r3 = (x: number) => Math.round(x * 1000) / 1000;
  */
 export async function annotateReview(model: HumanModel, review: GameReview): Promise<GameReview> {
   const fens = [review.start_fen, ...review.moves.map((m) => m.fen)];
-  // Maia learned from Lichess games, so a Lichess rating is already on its scale (from the map's lowest point up).
-  // (No lib/player import: scripts/check-maia.ts loads this file in Node, which needs explicit file extensions.)
-  const map = review.game.url.startsWith("https://lichess.org/") ? LICHESS_MAP : model.map;
-  const self = maiaRating(review.game.rating, map);
-  const oppo = maiaRating(review.game.opp_rating, map);
+  const { self, oppo } = maiaRatings(model, review.game);
   const history = (i: number) => fens.slice(Math.max(0, i - HISTORY + 1), i + 1);
   const asked = review.moves
     .map((m, i) => ({ m, i, reply: m.reply_line.length ? sanToEngineUci(m.fen, m.reply_line[0]) : undefined }))

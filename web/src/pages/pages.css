@@ -679,3 +679,38 @@
     grid-column: 2;
   }
 }
+
+/* Win your won games (pages/Wins.tsx), and the way to it from Practice. */
+.practice-other {
+  margin: 0;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--c-line);
+  color: var(--c-ink-2);
+  font-size: 14px;
+}
+
+.practice-other a,
+.rv--drill .panel-title a,
+.skills-table small a,
+.summary-ending a {
+  color: var(--c-accent-ink);
+  text-underline-offset: 3px;
+}
+
+.wins-start {
+  margin-bottom: 20px;
+}
+
+.wins-slips {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wins-slips li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}

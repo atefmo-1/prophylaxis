@@ -6,6 +6,7 @@ import { HOME, OLD_ORIGIN, OLD_HOME, atHome } from "../lib/address";
 import { extensionFits } from "../lib/format";
 import { mergePractice, mergePracticeLog, PRACTICE_KEY, PRACTICE_LOG_KEY } from "../lib/practice";
 import { mergePuzzles, PUZZLES_KEY } from "../lib/puzzles";
+import { mergeReplays, WINS_KEY } from "../lib/wins";
 import { helloExtension } from "./bridge";
 import { clearRecords, has, keysOf, put, read, seal, STORES, type Row, type StoreName } from "./store";
 
@@ -129,6 +130,7 @@ export function merged(key: string, mine: string | null, theirs: string): string
   if (key === PRACTICE_KEY) return mergePractice(mine, theirs);
   if (key === PRACTICE_LOG_KEY) return mergePracticeLog(mine, theirs);
   if (key === PUZZLES_KEY) return mergePuzzles(mine, theirs);
+  if (key === WINS_KEY) return mergeReplays(mine, theirs);
   if (key === "coach.votes.v1" || key.startsWith("prophylaxis.compared.")) return JSON.stringify([...new Set([...list(theirs), ...list(mine)])]);
   if (key === PLAYER && mine === SAMPLE) return theirs;
   return mine;

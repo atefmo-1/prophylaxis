@@ -20,6 +20,7 @@ import { CLASS_META, dayTime, moveLabel, timeControl } from "../lib/format";
 import { gradeOf, recordAttempt } from "../lib/practice";
 import { dragToUci, isCheck, legalDests, pieceAt, playUci, sanOf, uciOfSan } from "../lib/rules";
 import { betterLine, tacticArrows } from "../lib/shapes";
+import { wonGame } from "../lib/wins";
 import { href, replacePly } from "../router";
 import type { GameReview as ReviewData, MoveClass, MoveTag } from "../types";
 import { EvalBar, Graph, PlayerStrip, Scoresheet } from "./parts";
@@ -60,7 +61,7 @@ function HabitLine({ review, tags }: { review: ReviewData; tags: MoveTag[] }) {
 // Games whose summary numbers already rolled in, so coming back to the Summary tab doesn't replay it.
 const rolledIn = new Set<string>();
 
-function Summary({ review, onStart, onMoves }: { review: ReviewData; onStart: (step: number) => void; onMoves: () => void }) {
+function Summary({ review, replay, onStart, onMoves }: { review: ReviewData; replay: boolean; onStart: (step: number) => void; onMoves: () => void }) {
   const coach = read(review);
   const g = review.game;
   // Decided once per game, so a re-render mid-roll doesn't cut the roll short.
@@ -74,6 +75,7 @@ function Summary({ review, onStart, onMoves }: { review: ReviewData; onStart: (s
   const moments = keyMoments(review);
   const k = moments.length;
   const ending = endingNote(review);
+  const won = replay ? wonGame(review) : null;
   // The moment that cost the most: the one the game turned on.
   const turn = [...coach.moments].sort((a, b) => b.loss - a.loss)[0];
   return (
@@ -106,6 +108,12 @@ function Summary({ review, onStart, onMoves }: { review: ReviewData; onStart: (s
       )}
 
       {ending && <p className="summary-ending">{ending}</p>}
+      {won && (
+        <p className="summary-ending">
+          {ending ? "" : `You had a ${Math.round(won.chances)}% chance of winning at move ${Math.ceil(won.ply / 2)}. `}
+          <a href={href({ name: "win", id: g.id })}>Play it out from where you were winning</a>
+        </p>
+      )}
 
       <table className="rv-sumtable">
         <thead>
@@ -538,7 +546,7 @@ export function ReviewView({
           </header>
 
           <Tabs.Content value={tab} className="panel-body">
-            {mode.kind === "summary" && <Summary review={review} onStart={startMoments} onMoves={() => stepMoves(-1)} />}
+            {mode.kind === "summary" && <Summary review={review} replay={!!tryMove} onStart={startMoments} onMoves={() => stepMoves(-1)} />}
 
             {trying && (
               <ExploreCard

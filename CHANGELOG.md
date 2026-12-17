@@ -4,6 +4,10 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 17, 2026
 
+- **Win your won games:** the games you were winning and didn't win, from the last point you were winning, to play out
+  again against a bot that moves like players at your opponent's rating. If a move lets the win slip, you're told why and
+  can take it back. Under Practice, and in a game's summary. The bot is Maia-3: from won positions in real beginner games
+  it kept the win 65% of the time, where the people kept it 64% ([study](ml/results/playout.md)).
 - **Try your own move:** "Try another move here", under a mistake or an answered key moment, lets you play any move and
   see where it would have led: your chances, the grade, why, and your opponent's best answer. On the Moves tab you can
   just play on the board. It goes up to six moves deep, only in finished games. On the sample player's 79 mistakes it

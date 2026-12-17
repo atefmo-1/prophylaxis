@@ -1,6 +1,7 @@
 // What the pages read: the current player's analysed games, kept in this browser (see library/Library.tsx).
 import { useMemo } from "react";
 import { inContext } from "./analysis/stats";
+import { wonGame, type WonGame } from "./lib/wins";
 import { useLibrary } from "./library/Library";
 import type { GameReview, GameSummary, Overview, PracticePosition } from "./types";
 
@@ -14,6 +15,16 @@ function useReady<T>(pick: (lib: ReturnType<typeof useLibrary>) => T): Loadable<
 export const useOverview = (): Loadable<Overview> => useReady((lib) => lib.overview);
 export const useGames = (): Loadable<GameSummary[]> => useReady((lib) => lib.games);
 export const usePractice = (): Loadable<PracticePosition[]> => useReady((lib) => lib.practice);
+
+/** The games you were winning and didn't win, newest first. */
+export function useWonGames(): Loadable<WonGame[]> {
+  const { loaded, stored } = useLibrary();
+  return useMemo(() => {
+    if (!loaded) return { status: "loading" };
+    const data = stored.map((s) => wonGame(s.review)).filter((g): g is WonGame => !!g);
+    return { status: "ready", data: data.sort((a, b) => b.t - a.t) };
+  }, [loaded, stored]);
+}
 
 export function useGame(id: string | null): Loadable<GameReview> {
   const lib = useLibrary();
