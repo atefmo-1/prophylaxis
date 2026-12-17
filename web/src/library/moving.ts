@@ -13,7 +13,7 @@ const PLAYER = "prophylaxis.player";
 const SAMPLE = "sample-player"; // its reviews come with the site (Library.tsx)
 /** The owner's counter password on the stats page: never handed over. */
 const PRIVATE = "prophylaxis.stats.token";
-const ours = (key: string) => /^(prophylaxis|coach)\./.test(key) && key !== PRIVATE;
+export const ours = (key: string) => /^(prophylaxis|coach)\./.test(key) && key !== PRIVATE;
 
 const CHANNEL = "prophylaxis-move";
 const BATCH = 8; // reviews are about 100 KB each
@@ -22,7 +22,7 @@ const PATIENCE = 60_000; // the new tab may have to load the site first
 type FromNew = { type: "ready" } | { type: "got" } | { type: "done" } | { type: "failed"; message: string };
 type FromOld = { type: "settings"; entries: [string, string][] } | { type: "records"; store: StoreName; rows: Row[] } | { type: "end"; keys: [StoreName, string[]][] };
 
-function settings(): [string, string][] {
+export function savedSettings(): [string, string][] {
   return Object.keys(localStorage)
     .filter(ours)
     .map((key) => [key, localStorage.getItem(key)!]);
@@ -97,7 +97,7 @@ export async function handOver(tab: Window, progress: (done: number, total: numb
   const total = keys.reduce((n, [, k]) => n + k.length, 0);
   let done = 0;
   progress(done, total);
-  await send({ type: "settings", entries: settings() });
+  await send({ type: "settings", entries: savedSettings() });
   for (const [store, all] of keys) {
     for (let i = 0; i < all.length; i += BATCH) {
       const rows = await read(store, all.slice(i, i + BATCH));

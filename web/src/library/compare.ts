@@ -159,7 +159,7 @@ export function useComparison(name: string | null, timeClass: string | null, sam
           pace.current = { ms: pace.current.ms + took, plies: pace.current.plies + plies };
           dev.learn(plies, took);
         }
-        await saveGame(player.toLowerCase(), entry);
+        await saveGame(player.toLowerCase(), entry).catch(() => undefined); // not kept for next time, but still compared now
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);
         // The sample rival's games ship already reviewed; reviewing one here (a dev server without them) isn't a use.
         if (player !== SAMPLE_RIVAL) countGameReviewed("compare");

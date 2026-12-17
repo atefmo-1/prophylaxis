@@ -7,13 +7,15 @@ import { IconNext } from "../components/Icons";
 import { NotEnough } from "../components/Progress";
 import { useOverview, usePractice } from "../data";
 import { countEvent } from "../lib/analytics";
-import { findableLine, HARD, tagSentence } from "../lib/explain";
+import { findableLine, HARD, plainReason, tagSentence } from "../lib/explain";
+import { exploreMove } from "../library/explore";
+import { WhyNot } from "../review/explore";
 import { CLASS_META, day, moveLabel } from "../lib/format";
 import { gradeOf, loadPractice, recordAttempt } from "../lib/practice";
 import { hasPuzzles } from "../lib/puzzles";
 import { betterLine, tacticArrows } from "../lib/shapes";
 import { LineKey } from "../components/LineKey";
-import { dragToUci, legalDests, pieceAt, sanOf } from "../lib/rules";
+import { dragToUci, legalDests, pieceAt, playUci, sanOf } from "../lib/rules";
 import { href } from "../router";
 import { EvalBar } from "../review/parts";
 import type { Move, PracticePosition, TagInfo } from "../types";
@@ -212,7 +214,10 @@ function Session({
         : { arrows: tacticArrows(p.fen, shown, "best"), sans: [] };
   const lastTry = attempt.tries[attempt.tries.length - 1];
   const asMove = { best: p.best } as Move;
-  const why = p.tags.map((t) => tagSentence(t, asMove)).find(Boolean);
+  const clockOnly = !p.tags.some((t) => t.tag !== "time_pressure" && t.tag !== "rushed");
+  const after = playUci(p.fen, p.uci);
+  const plain = clockOnly && p.reply && after ? plainReason({ san: p.san, uci: p.uci, fen: after, reply_line: [p.reply] }, p.opponent) : null;
+  const why = [plain, p.tags.map((t) => tagSentence(t, asMove)).find(Boolean)].filter(Boolean).join(" ");
   const habit = p.tags.map((t) => info.get(t.tag)).find(Boolean);
   const whiteWin = p.color === "white" ? p.before : 100 - p.before;
 
@@ -259,7 +264,8 @@ function Session({
                   <h2 className="coach-ask">Find a better move for {p.color}.</h2>
                   {lastTry && (
                     <p className="coach-feedback coach-feedback--no" key={attempt.tries.length}>
-                      Not quite: {sanOf(p.fen, lastTry)} leaves your chances at {Math.round(p.wins[lastTry] ?? 0)}%. Try another move.
+                      Not quite: {sanOf(p.fen, lastTry)} leaves your chances at {Math.round(p.wins[lastTry] ?? 0)}%.
+                      <WhyNot fen={p.fen} uci={lastTry} tryMove={exploreMove} /> Try another move.
                     </p>
                   )}
                   {attempt.hint && p.best_uci && (
@@ -297,7 +303,7 @@ function Session({
                       {Math.round(p.after)}%.
                     </span>
                   </h2>
-                  {why ? <p>{why}</p> : p.reply && <p>It allowed {p.reply}.</p>}
+                  {why && <p>{why}</p>}
                   {habit && <p className="coach-habit">{habit.fix}</p>}
                   <div className="coach-actions">
                     <a className="btn" href={href({ name: "game", id: p.game, ply: p.ply })}>

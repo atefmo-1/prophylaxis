@@ -1,5 +1,5 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
-// first review being read live, its key moments retried, the other games, Habits, Practice, a puzzle, Games, Openings, a phone,
+// first review being read live, its key moments retried, a move of your own tried, a copy saved and opened elsewhere, the other games, Habits, Practice, a puzzle, Games, Openings, a phone,
 // coming back after a new game, deleting everything, moving from the old address to the new one, a Lichess player's first visit, the chess engine's files failing to
 // arrive, and engines that break in the middle of a game.
 //
@@ -16,7 +16,7 @@
 // Chrome is found in its usual place; set CHROME_PATH to use another.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { tmpdir } from "node:os";
@@ -404,6 +404,8 @@ try {
     await sees(".coach-feedback--no");
     assert.deepEqual(await heard(), ["wrong"], "the sound of a wrong try");
     assert.match(await text(".coach-feedback--no"), /Not quite: .+ leaves your chances at \d+%/);
+    await sees(".coach-why", 60_000); // once an engine has looked at it
+    const why = await text(".coach-why");
     await play(move.retry.accept[0]);
     await sees(".coach-feedback--yes");
     assert.match(await text(".coach-feedback--yes"), /Good move/);
@@ -411,6 +413,30 @@ try {
     assert.deepEqual(await heard(), ["solved"], "the sound of the right move: once, as the piece lands");
     assert.match(await text(".coach-verdict"), /your chances went from \d+% to \d+%/);
     assert.ok(move.tags.length, "the mistake is named");
+    return `why the try fails: "${why}"`;
+  });
+
+  await step("trying a move: the game's own gets the review's verdict, then the answer to it, and back", async () => {
+    const review = (await saved()).games.find((s) => s.review.game.id === NEWEST.game.id).review;
+    const move = review.moves[review.key_moments[0] - 1];
+    const board = () => page.$$eval(".rv cg-board piece", (all) => all.map((p) => `${p.cgKey} ${p.className}`).sort().join());
+    const shown = await board();
+    await press("Try another move here");
+    await until("the invitation", async () => /Play any move/.test(await text(".coach h2")));
+    await play(move.uci);
+    await until("the engine's verdict and its reasons", async () => /What if/.test(await text(".coach h2")) && (await page.$(".coach-class")) && !/Working out why/.test(await text(".coach")), 60_000);
+    assert.equal((await text(".coach-class")).toLowerCase(), move.class, "the same grade as in the review");
+    assert.match(await text(".coach"), /That's what you played in the game\./);
+    const answer = move.reply_line[0].replace(/^[KQRBN]/, "");
+    await (await until("the opponent's answer", async () => (await page.$$('xpath/.//div[@class="coach-actions"]/button[starts-with(normalize-space(.), "Play")]')).at(0))).click();
+    await until("the answer on the board", async () => (await text(".coach h2")).includes(answer));
+    await press("Undo");
+    await press("Undo");
+    await until("the first position again", async () => /Play any move/.test(await text(".coach h2")));
+    await press("Back to the game");
+    await until("the key moment again", async () => /your chances went from/.test(await text(".coach-verdict")));
+    assert.equal(await board(), shown, "the board as it was");
+    assert.deepEqual((await saved()).games.find((s) => s.review.game.id === NEWEST.game.id).review, review, "the saved review is untouched");
   });
 
   await step("pieces sound like what they do, and can be silenced", async () => {
@@ -541,6 +567,17 @@ try {
 
   const before = await everything(); // what this visitor takes along when they move, below
 
+  const downloads = mkdtempSync(join(tmpdir(), "prophylaxis-copy-"));
+  await step("a copy of everything can be saved as a file", async () => {
+    const cdp = await page.createCDPSession();
+    await cdp.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: downloads, browserContextId: page.browserContext().id });
+    await page.click(".me summary");
+    await press("Save a copy of my games");
+    const file = await until("the file", () => readdirSync(downloads).find((f) => /^prophylaxis-\d{4}-\d\d-\d\d\.json\.gz$/.test(f)));
+    await page.keyboard.press("Escape");
+    return `${(statSync(join(downloads, file)).size / 1000).toFixed(0)} kB for ${Object.keys(before.games).length} reviews`;
+  });
+
   await step("deleting the player leaves nothing behind", async () => {
     await page.click(".me summary");
     const hold = await (await button("Hold to delete")).boundingBox();
@@ -559,6 +596,38 @@ try {
     assert.deepEqual(asked.filter((url) => !allowed.test(url)), []);
     return `${asked.length} requests`;
   });
+
+  await newVisitor();
+  await step("another device opens the saved copy and carries on from there", async () => {
+    await page.goto(site, { waitUntil: "networkidle0" });
+    const input = await page.$('input[type="file"]');
+    const notACopy = join(downloads, "game.pgn");
+    writeFileSync(notACopy, "1. e4 e5");
+    await input.uploadFile(notACopy);
+    await until("why that file won't do", async () => /isn't a Prophylaxis copy/.test(await text(".start")));
+    await input.uploadFile(join(downloads, readdirSync(downloads).find((f) => f.endsWith(".gz"))));
+    await sees(".summary");
+    const now = await everything();
+    assert.deepEqual(now.games, before.games, "every review");
+    assert.equal(now.settings["coach.practice.v1"], before.settings["coach.practice.v1"], "their practice");
+    assert.equal(now.settings["prophylaxis.player"], before.settings["prophylaxis.player"], "who they are");
+    rmSync(downloads, { recursive: true });
+  });
+
+  onChessCom = take([FIRST[0]]);
+  await newVisitor();
+  await step("a browser that won't save still shows the review, and says it won't be kept", async () => {
+    await page.evaluateOnNewDocument(() => {
+      IDBObjectStore.prototype.put = () => {
+        throw new DOMException("No room", "QuotaExceededError");
+      };
+    });
+    await page.goto(site, { waitUntil: "networkidle0" });
+    await enter(user);
+    await sees(".summary", REVIEW_MS);
+    await until("the warning", async () => /isn't letting Prophylaxis save your reviews/.test(await text("body")));
+  });
+  onChessCom = take([...FIRST, LATER]);
 
   // --- The old address, and moving to the new one ---
   // On the real addresses the site counts visits; these visitors have said no to that, so any count sent fails the test.

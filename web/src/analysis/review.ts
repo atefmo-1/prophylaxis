@@ -28,7 +28,7 @@ const RETRY_TOLERANCE = 3;
 export const EXTEND_PLIES = 12; // a main line shorter than this is carried on (see extendLine)
 const EXTEND_NODES = NODES / 4;
 const EXTEND_ROUNDS = 4;
-const EXTEND_MIN_LOSS = 5; // the smallest loss motifs.ts gives a reason for (a missed chance)
+export const EXTEND_MIN_LOSS = 5; // the smallest loss motifs.ts gives a reason for (a missed chance)
 
 /** A line with its moves carried on from where Stockfish stopped, keeping the first search's score. */
 export async function extendLine(engine: Analyser, fen: string, line: Line, lane: number): Promise<Line> {

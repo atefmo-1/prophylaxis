@@ -91,7 +91,7 @@ function engineData(): Promise<Blob> {
 }
 
 /** An engine that has answered, or EngineFailed after two tries. */
-async function startEngine(): Promise<Engine> {
+export async function startEngine(): Promise<Engine> {
   const url = URL.createObjectURL(await engineData());
   try {
     for (let i = 0; i < 2; i++) {

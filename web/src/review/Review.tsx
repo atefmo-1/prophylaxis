@@ -12,10 +12,10 @@ import { FirstReview } from "../components/Progress";
 import { Roll } from "../components/Roll";
 import { useGame, useGames } from "../data";
 import { useLibrary } from "../library/Library";
-import { keyMoments, read } from "../lib/coach";
+import { endingNote, keyMoments, read } from "../lib/coach";
 import { Vote } from "../components/Vote";
 import { countEvent } from "../lib/analytics";
-import { chancesAround, explain, findableLine, tagSentence } from "../lib/explain";
+import { chancesAround, explain, findableLine, plainReason, tagSentence } from "../lib/explain";
 import { CLASS_META, dayTime, moveLabel, timeControl } from "../lib/format";
 import { gradeOf, recordAttempt } from "../lib/practice";
 import { dragToUci, isCheck, legalDests, pieceAt, playUci, sanOf, uciOfSan } from "../lib/rules";
@@ -23,6 +23,8 @@ import { betterLine, tacticArrows } from "../lib/shapes";
 import { href, replacePly } from "../router";
 import type { GameReview as ReviewData, MoveClass, MoveTag } from "../types";
 import { EvalBar, Graph, PlayerStrip, Scoresheet } from "./parts";
+import { ExploreCard, MAX_TRIED, useExplore, WhyNot } from "./explore";
+import { exploreMove, type TryMove } from "../library/explore";
 import "./review.css";
 import { LoadError } from "../components/LoadError";
 
@@ -71,6 +73,7 @@ function Summary({ review, onStart, onMoves }: { review: ReviewData; onStart: (s
   const count = (side: "mine" | "theirs", c: MoveClass) => review.summary[side][c] ?? 0;
   const moments = keyMoments(review);
   const k = moments.length;
+  const ending = endingNote(review);
   // The moment that cost the most: the one the game turned on.
   const turn = [...coach.moments].sort((a, b) => b.loss - a.loss)[0];
   return (
@@ -101,6 +104,8 @@ function Summary({ review, onStart, onMoves }: { review: ReviewData; onStart: (s
           <Notation>{coach.story}</Notation>
         </p>
       )}
+
+      {ending && <p className="summary-ending">{ending}</p>}
 
       <table className="rv-sumtable">
         <thead>
@@ -164,7 +169,7 @@ export function Review({ id, ply }: { id: string | null; ply: number | null }) {
   const position = list.findIndex((g) => g.id === review.data.game.id);
   const newer = position > 0 ? list[position - 1].id : null;
   const older = position >= 0 && position < list.length - 1 ? list[position + 1].id : null;
-  return <ReviewView key={review.data.game.id} review={review.data} player={player ? nameOf(player) : "You"} initialPly={ply} newer={newer} older={older} sounds />;
+  return <ReviewView key={review.data.game.id} review={review.data} player={player ? nameOf(player) : "You"} initialPly={ply} newer={newer} older={older} sounds tryMove={exploreMove} />;
 }
 
 /** The review for one game's data. Also used by the Chrome extension's side panel. */
@@ -176,6 +181,7 @@ export function ReviewView({
   older = null,
   startMode = "summary",
   sounds = false,
+  tryMove,
 }: {
   review: ReviewData;
   player?: string;
@@ -185,6 +191,8 @@ export function ReviewView({
   startMode?: "summary" | "moments";
   /** Pieces make a sound when they move. Not in the extension: it sits beside chess.com's own board, which has its own. */
   sounds?: boolean;
+  /** Judges a move of your own (library/explore.ts). Not in the extension, which stays beside chess.com's board. */
+  tryMove?: TryMove;
 }) {
   const g = review.game;
   const n = review.moves.length;
@@ -200,12 +208,17 @@ export function ReviewView({
   );
   const [attempts, setAttempts] = useState<Record<number, Attempt>>({});
   const [threat, setThreat] = useState(false);
+  const explore = useExplore(tryMove);
+  const leaveExplore = explore.close;
 
+  const leaveExploreRef = useRef(leaveExplore);
+  leaveExploreRef.current = leaveExplore;
   const go = useCallback(
     (i: number) => {
       const next = Math.min(n - 1, Math.max(-1, i));
       setIndex(next);
       setThreat(false);
+      leaveExploreRef.current();
       replacePly(g.id, next + 1);
     },
     [n, g.id],
@@ -313,9 +326,41 @@ export function ReviewView({
     ({ arrows, sans: lineShown } = betterLine(before, move.best_uci, move.best_line, move.tags));
   }
 
+  // Trying a move of your own: from the Moves tab, any position of the game can be played on from.
+  const trying = explore.state;
+  const gamePly = (ply: number) => (ply >= 1 && ply <= n ? review.moves[ply - 1] : null);
+  const fenAt = (ply: number) => (ply >= 1 ? review.moves[ply - 1].fen : review.start_fen);
+  const tryFrom = (ply: number) => explore.open(fenAt(ply - 1), ply);
+  if (trying) {
+    const last = trying.path.at(-1);
+    fen = last?.fen ?? trying.fen;
+    lastMove = last?.uci ?? gamePly(trying.ply - 1)?.uci ?? null;
+    badge = last?.tried ? { square: last.uci.slice(2, 4), cls: last.tried.cls } : null;
+    arrows = last?.tried?.reply ? tacticArrows(last.fen, last.tried.reply.uci, "threat") : [];
+    check = isCheck(fen);
+  }
+  if (tryMove && (trying ? trying.path.length < MAX_TRIED : mode.kind === "moves")) {
+    const from = trying ? undefined : { fen, ply: index + 2 };
+    const at = fen;
+    const tried = trying !== null && trying.path.length > 0;
+    movable = {
+      color: fen.split(" ")[1] === "b" ? "black" : "white",
+      dests: legalDests(fen),
+      onMove: (orig, dest) => {
+        if (!tried) countEvent("own-move-tried");
+        explore.play(dragToUci(at, orig, dest), from);
+      },
+    };
+  }
+
   // The eval bar follows the position on the board: before the mistake while you look for a better move.
   const shownPly = mode.kind === "moments" && momentPly !== null && !threat ? momentPly - 1 : index + 1;
-  const whiteWin = shownPly >= 1 ? review.moves[shownPly - 1].win_white : review.start_win_white;
+  const tried = trying && [...trying.path].reverse().find((s) => s.tried);
+  const whiteWin = tried
+    ? tried.color === "white" ? tried.tried!.after : 100 - tried.tried!.after
+    : trying
+      ? trying.ply >= 2 ? review.moves[trying.ply - 2].win_white : review.start_win_white
+      : shownPly >= 1 ? review.moves[shownPly - 1].win_white : review.start_win_white;
   const me = { name: player, rating: g.rating, change: g.rating_change, accuracy: g.accuracy, color: g.color };
   const them = { name: g.opponent, rating: g.opp_rating, change: null, accuracy: g.opp_accuracy, color: g.color === "white" ? ("black" as const) : ("white" as const) };
   const nextMistake = review.moves.findIndex((m, i) => i > index && m.mine && BAD.includes(m.class) && !m.decided);
@@ -402,8 +447,11 @@ export function ReviewView({
     if (hidden < 0) window.scrollBy({ top: hidden - 8 });
   }, [index, pinned]);
 
-  const boardLabel =
-    mode.kind === "moments" && attempt.status === "trying"
+  const boardLabel = trying
+    ? trying.path.length
+      ? `What if ${moveLabel(trying.path.at(-1)!.ply, trying.path.at(-1)!.san, trying.path.at(-1)!.color)}`
+      : "Try your own move"
+    : mode.kind === "moments" && attempt.status === "trying"
       ? `Find a better move for ${g.color}`
       : move
         ? `Position after ${moveLabel(move.ply, move.san, move.color)}`
@@ -458,7 +506,10 @@ export function ReviewView({
           <Tabs.Root
             value={tab}
             onValueChange={(v) => {
-              if (v === "summary") setMode({ kind: "summary" });
+              if (v === "summary") {
+                explore.close();
+                setMode({ kind: "summary" });
+              }
               else if (v === "moments") startMoments(0);
               else stepMoves(index);
             }}
@@ -489,7 +540,22 @@ export function ReviewView({
           <Tabs.Content value={tab} className="panel-body">
             {mode.kind === "summary" && <Summary review={review} onStart={startMoments} onMoves={() => stepMoves(-1)} />}
 
-            {mode.kind === "moments" && moment && beforeFen && (
+            {trying && (
+              <ExploreCard
+                state={trying}
+                me={g.color}
+                opponent={g.opponent}
+                played={(() => {
+                  const m = gamePly(trying.ply);
+                  return m && { san: m.san, uci: m.uci, mine: m.mine, chances: chancesAround(review, trying.ply - 1)[1] };
+                })()}
+                onPlay={(uci) => explore.play(uci)}
+                onBack={explore.back}
+                onClose={explore.close}
+              />
+            )}
+
+            {!trying && mode.kind === "moments" && moment && beforeFen && (
               <MomentCard
                 review={review}
                 step={mode.step}
@@ -506,6 +572,8 @@ export function ReviewView({
                 onThreat={() => setThreat((t) => !t)}
                 onNext={nextMoment}
                 lineShown={lineShown}
+                tryMove={tryMove}
+                onTry={tryMove && (() => tryFrom(momentPly!))}
               />
             )}
 
@@ -530,7 +598,7 @@ export function ReviewView({
               </div>
             )}
 
-            {mode.kind === "moves" && <MoveNote review={review} index={index} lineShown={lineShown} />}
+            {!trying && mode.kind === "moves" && <MoveNote review={review} index={index} lineShown={lineShown} onTry={tryMove && (() => tryFrom(index + 1))} />}
 
             {mode.kind !== "summary" && <Scoresheet moves={review.moves} index={index} onSelect={stepMoves} />}
           </Tabs.Content>
@@ -570,6 +638,8 @@ function MomentCard({
   onThreat,
   onNext,
   lineShown,
+  tryMove,
+  onTry,
 }: {
   review: ReviewData;
   step: number;
@@ -583,6 +653,8 @@ function MomentCard({
   onThreat: () => void;
   onNext: () => void;
   lineShown: string[];
+  tryMove?: TryMove;
+  onTry?: () => void;
 }) {
   const m = review.moves[ply - 1];
   const g = review.game;
@@ -591,12 +663,13 @@ function MomentCard({
   const wins = m.retry?.wins ?? {};
   const lastTry = attempt.tries[attempt.tries.length - 1];
   const tag = mainTag(m.tags);
-  const why = tag ? tagSentence(tag, m) : null;
+  const clockOnly = !m.tags.some((t) => t.tag !== "time_pressure" && t.tag !== "rushed");
+  const why = [clockOnly ? plainReason(m, g.opponent) : null, tag ? tagSentence(tag, m) : null].filter(Boolean).join(" ");
   const hintPiece = m.best_uci ? pieceAt(beforeFen, m.best_uci.slice(0, 2)) : null;
   const last = step + 1 === total;
 
   return (
-    <div className="coach">
+    <div className={`coach${attempt.status === "trying" ? "" : " coach--answer"}`}>
       <Notation>
       <p className="coach-step">
         Key moment {step + 1} of {total}
@@ -614,7 +687,8 @@ function MomentCard({
           </h2>
           {lastTry && (
             <p className="coach-feedback coach-feedback--no" key={attempt.tries.length}>
-              Not quite: {sanOf(beforeFen, lastTry)} leaves your chances at {Math.round(wins[lastTry] ?? 0)}%. Try another move.
+              Not quite: {sanOf(beforeFen, lastTry)} leaves your chances at {Math.round(wins[lastTry] ?? 0)}%.
+              {tryMove && <WhyNot fen={beforeFen} uci={lastTry} tryMove={tryMove} />} Try another move.
             </p>
           )}
           {attempt.last === "hint" && hintPiece && m.best_uci && (
@@ -655,18 +729,13 @@ function MomentCard({
               {m.san} was a {CLASS_META[m.class].label.toLowerCase()}: your chances went from {Math.round(before)}% to {Math.round(after)}%.
             </span>
           </h2>
-          {why ? (
-            <p>{why}</p>
-          ) : (
-            m.reply_line[0] && (
-              <p>
-                It allowed{" "}
-                <button type="button" className="link-btn" onClick={onThreat}>
-                  {m.reply_line[0]}
-                </button>
-                .
-              </p>
-            )
+          {why && <p>{why}</p>}
+          {onTry && (
+            <p>
+              <button type="button" className="link-btn" onClick={onTry}>
+                Try another move here
+              </button>
+            </p>
           )}
           <HabitLine review={review} tags={m.tags} />
           <Vote id={`${g.id}-${m.ply}`} kind={tag?.tag ?? "no_reason"} />
@@ -687,12 +756,12 @@ function MomentCard({
   );
 }
 
-function MoveNote({ review, index, lineShown }: { review: ReviewData; index: number; lineShown: string[] }) {
+function MoveNote({ review, index, lineShown, onTry }: { review: ReviewData; index: number; lineShown: string[]; onTry?: () => void }) {
   if (index < 0) {
     return (
       <div className="coach coach--compact">
         <h2>Starting position</h2>
-        <p className="muted">Use the arrow keys or the buttons below to step through the game.</p>
+        <p className="muted">Use the arrow keys or the buttons below to step through the game.{onTry && " To see what another move would have done, play it on the board."}</p>
       </div>
     );
   }
@@ -717,6 +786,13 @@ function MoveNote({ review, index, lineShown }: { review: ReviewData; index: num
           ))}
           <LineKey sans={lineShown} />
           {m.mine && BAD.includes(m.class) && <HabitLine review={review} tags={m.tags} />}
+          {m.mine && BAD.includes(m.class) && onTry && (
+            <p>
+              <button type="button" className="link-btn" onClick={onTry}>
+                Try another move here
+              </button>
+            </p>
+          )}
           {m.mine && BAD.includes(m.class) && <Vote id={`${review.game.id}-${m.ply}`} kind={mainTag(m.tags)?.tag ?? "no_reason"} />}
         </>
       )}

@@ -38,13 +38,28 @@ function open(): Promise<IDBDatabase> {
       db.createObjectStore(GAMES).createIndex("player", "player");
       db.createObjectStore(MONTHS).createIndex("player", "player");
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Safari can drop the connection while the page is in the background: the next use opens a new one.
+      req.result.onclose = () => void (opening = null);
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
+  opening.catch(() => void (opening = null)); // refused now, perhaps not next time
   return opening;
 }
 
-function run<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
+async function run<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
+  try {
+    return await once(store, mode, work);
+  } catch (e) {
+    if ((e as DOMException | null)?.name !== "InvalidStateError") throw e;
+    opening = null; // the connection was dropped without a word
+    return once(store, mode, work);
+  }
+}
+
+function once<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T> {
   return open().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
@@ -65,9 +80,20 @@ export const loadGames = (player: string) => byPlayer<{ stored: StoredGame }>(GA
 export const saveGame = async (player: string, stored: StoredGame) =>
   sealed ? undefined : run(GAMES, "readwrite", (s) => s.put({ player, id: stored.review.game.id, stored }, `${player}/${stored.review.game.id}`));
 
-export const loadMonths = (player: string) => byPlayer<MonthRecord>(MONTHS, player);
+// Months are only kept to ask for less next time, so a browser that won't keep them simply asks again.
+export const loadMonths = (player: string) => byPlayer<MonthRecord>(MONTHS, player).catch(() => [] as MonthRecord[]);
 
-export const saveMonth = async (month: MonthRecord) => sealed ? undefined : run(MONTHS, "readwrite", (s) => s.put(month, `${month.player}/${month.url}`));
+export const saveMonth = async (month: MonthRecord) =>
+  sealed ? undefined : run(MONTHS, "readwrite", (s) => s.put(month, `${month.player}/${month.url}`)).catch(() => undefined);
+
+/**
+ * Asks the browser not to clear the saved games when the disk runs low. Chrome and Safari decide by themselves; Firefox
+ * would ask the player a question out of nowhere, so it isn't asked there.
+ */
+export function keepSafe() {
+  if (/firefox/i.test(navigator.userAgent)) return;
+  void navigator.storage?.persist?.().catch(() => undefined);
+}
 
 /** Remove everything this browser keeps about a player. */
 export async function forget(player: string): Promise<void> {

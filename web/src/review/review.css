@@ -430,6 +430,14 @@
   text-wrap: pretty;
 }
 
+/* What the way the game ended says (lib/coach.ts endingNote). */
+.summary-ending {
+  margin: 0 0 16px;
+  color: var(--c-ink-2);
+  font-size: 15px;
+  text-wrap: pretty;
+}
+
 .rv-sumtable {
   width: 100%;
   border-collapse: collapse;
@@ -717,6 +725,9 @@
 }
 
 .coach--compact { max-height: 46%; }
+
+/* Once a key moment is answered, or while you try moves, the explanation matters more than the move list. */
+.coach--answer { max-height: calc(100% - 84px); }
 
 
 /* ---------- Scoresheet ---------- */

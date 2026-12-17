@@ -3,6 +3,7 @@ import { nameOf, profileUrl, siteName } from "./lib/player";
 import { useEffect, useRef, useState } from "react";
 import { HoldButton } from "./components/HoldButton";
 import { Mark } from "./components/Mark";
+import { BackupItems } from "./components/Backup";
 import { HandingOver, MovedBar } from "./components/Moving";
 import { ComparePill, failure, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
@@ -133,6 +134,16 @@ function PlayerMenu({ player }: { player: string }) {
             Profile on {siteName(player)}
           </a>
         )}
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            leave();
+          }}
+        >
+          {isSample ? "Leave the sample" : "Switch player"}
+        </button>
+        {!isSample && <BackupItems />}
         <a href={`${REPO}/issues/new`} target="_blank" rel="noreferrer" onClick={close}>
           Send feedback
           <span className="me-note">An idea, a wrong explanation, a bug: on GitHub.</span>
@@ -156,15 +167,6 @@ function PlayerMenu({ player }: { player: string }) {
           Made by {MAKER.name}
           <span className="me-note">What else I build, and how to reach me: {MAKER.site}.</span>
         </a>
-        <button
-          type="button"
-          onClick={() => {
-            close();
-            leave();
-          }}
-        >
-          {isSample ? "Leave the sample" : "Switch player"}
-        </button>
         {!isSample && (
           <HoldButton
             className="me-danger"
@@ -242,7 +244,7 @@ const PAGE_NAMES: Record<Route["name"], string> = {
 
 function Shell({ onMove, nothingFound }: { onMove: ((tab: Window) => void) | null; nothingFound: boolean }) {
   const route = useRoute();
-  const { player, isSample } = useLibrary();
+  const { player, isSample, unsaved } = useLibrary();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -262,6 +264,11 @@ function Shell({ onMove, nothingFound }: { onMove: ((tab: Window) => void) | nul
       </a>
       <TopBar route={route} />
       {onMove && <MovedBar onMove={onMove} />}
+      {unsaved && (
+        <div className="moved" role="status">
+          <p>This browser isn't letting Prophylaxis save your reviews, so they'll be gone when you close this tab. A private window or a full disk can cause that.</p>
+        </div>
+      )}
       <main id="main">
         {!player ? (
           <Start nothingFound={nothingFound} />

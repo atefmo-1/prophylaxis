@@ -4,6 +4,19 @@ The changes a player would notice, newest first. Each links to the study or repo
 
 ## December 17, 2026
 
+- **Try your own move:** "Try another move here", under a mistake or an answered key moment, lets you play any move and
+  see where it would have led: your chances, the grade, why, and your opponent's best answer. On the Moves tab you can
+  just play on the board. It goes up to six moves deep, only in finished games. On the sample player's 79 mistakes it
+  gave the same grade as the full review 71 times, and a neighbouring grade the other 8.
+- **A wrong try says why:** in key moments, Practice and puzzles, "Not quite" now adds what's wrong with your move, without
+  giving the answer away.
+- **How the game ended:** the summary tells you when you lost on time in a winning position, drew a won game, or lost with more
+  than half your clock unused.
+- **More mistakes explained:** when no rule can say why a move was bad, the review tells you what your opponent's best
+  answer takes or attacks.
+- **Save a copy of your games:** one file from the player menu, with your reviews and practice, to keep safe or to open
+  on another device. And if your browser refuses to save your reviews, the page now says so instead of losing them quietly.
+- **Fixed:** on a small laptop or a phone, the bottom of the player menu, with "Switch player", was off the screen.
 - **A new address: [prophylaxis.atefmohamed.com](https://prophylaxis.atefmohamed.com/).** The old one keeps working. If you
   have saved games there, "Move my games" brings your reviews, practice and puzzles to the new address, from one tab to
   the other inside your browser. If you have the Chrome extension, stay at the old address until it updates to 0.1.3.

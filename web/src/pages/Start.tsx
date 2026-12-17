@@ -4,6 +4,7 @@ import { Move as Figurine, Notation } from "../components/Notation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Board, type Arrow } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
+import { HaveCopy } from "../components/Backup";
 import { UsedBefore } from "../components/Moving";
 import { atHome } from "../lib/address";
 import { CLASS_META, extensionFits, MAKER, moveLabel, REPO, STORE } from "../lib/format";
@@ -138,6 +139,7 @@ export function Start({ nothingFound = false }: { nothingFound?: boolean }) {
               Play on chess.com? <a href={STORE}>Get the Chrome extension</a>: it reviews each game the moment it ends.
             </p>
           )}
+          {!known && <HaveCopy />}
           {atHome() && <UsedBefore nothingFound={nothingFound} />}
         </div>
         <Replay />

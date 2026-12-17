@@ -457,8 +457,11 @@ p {
   top: calc(100% + 6px);
   z-index: 20;
   display: grid;
-  min-width: 240px;
+  min-width: min(290px, calc(100vw - 20px));
   max-width: min(320px, calc(100vw - 20px));
+  max-height: calc(100dvh - 76px); /* below the bar, which stays in view: a short window scrolls the menu */
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   border-radius: 8px;
   background: var(--c-panel);
@@ -544,6 +547,8 @@ p {
 
   /* A fade at the edge says the sections scroll. */
   .topnav {
+    padding-right: 20px; /* so the last section, too, can clear the fade */
+    scroll-padding-inline: 4px 20px;
     mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
   }
 

@@ -2,7 +2,7 @@
 // Every sentence is built from engine facts in the export; nothing is generated freely.
 import type { GameReview, Move, MoveClass } from "../types";
 import { chancesAround, HARD, tagSentence } from "./explain";
-import { CLASS_META, moveLabel } from "./format";
+import { CLASS_META, clock, moveLabel, pct } from "./format";
 
 export interface Moment {
   ply: number;
@@ -61,4 +61,40 @@ export function read(review: GameReview): CoachRead {
   const moments = keyMoments(review).map((ply) => momentAt(review, ply));
   const story = `A clean game: no mistakes or blunders from you. Your accuracy was ${review.game.accuracy?.toFixed(0) ?? "–"}.`;
   return { story, moments };
+}
+
+/** How much of the clock has to be unused in a loss on the board before it's worth saying. */
+const UNUSED = 0.5;
+const UNUSED_MIN_S = 120; // and at least this much: half of a one-minute game's clock is nothing to think with
+const WINNING = 75;
+const DRAWN: Record<string, string> = {
+  "Draw by repetition": "the same position came up for the third time. When you're ahead, play something new instead of repeating.",
+  "Draw agreed": "you agreed to a draw. When you're ahead, you can keep playing.",
+  "Draw, 50-move rule": "the 50-move rule ended it: 50 moves each without a capture or a pawn move is a draw.",
+  "Draw, time out vs. insufficient material": "your time ran out. It's a draw only because your opponent had too few pieces left to give mate.",
+};
+
+/**
+ * What the way the game ended says, when the moves' grades don't: a won position lost on time or let go as a draw, or a
+ * loss with most of the clock unused. On 529 chess.com games, a quarter of losses on time came in a winning position, and
+ * 44% of losses by mate or resignation left more than half the clock unused. Null when there's nothing to add.
+ */
+export function endingNote(review: GameReview): string | null {
+  const { game: g, moves } = review;
+  const n = moves.length;
+  if (n < 10) return null;
+  const [, chances] = chancesAround(review, n - 1);
+  if (g.result === "loss" && g.ending === "Lost on time" && chances >= WINNING) {
+    return `You were winning when your time ran out (${pct(chances)}). Once you're ahead, simple quick moves are enough: save some clock for the end.`;
+  }
+  if (g.result === "draw" && chances >= WINNING) {
+    return `You were winning (${pct(chances)}) when ${DRAWN[g.ending] ?? "the game was drawn."}`;
+  }
+  if (g.result === "loss" && /checkmate|resign/i.test(g.ending)) {
+    const base = g.time_control.includes("/") ? NaN : Number(g.time_control.split("+")[0]);
+    const left = [...moves].reverse().find((m) => m.mine)?.clock;
+    if (left == null || !(base > 0) || left < UNUSED_MIN_S || left / base <= UNUSED) return null;
+    return `You still had ${clock(left)} of your ${clock(base)} left. Next time, spend some of it on the hard moves.`;
+  }
+  return null;
 }

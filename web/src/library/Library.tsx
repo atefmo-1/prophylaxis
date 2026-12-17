@@ -13,7 +13,7 @@ import { EngineFailed } from "../analysis/engine";
 import { getDevice, inView, pliesOf, type Device } from "./device";
 import { forgetCompared } from "./compared";
 import { getHuman, getTactics, reviewGame, withHuman } from "./reviewer";
-import { forget, loadGames, saveGame } from "./store";
+import { forget, keepSafe, loadGames, saveGame } from "./store";
 import { countEvent, countGameReviewed, countPlayerAdded } from "../lib/analytics";
 
 const PLAYER_KEY = "prophylaxis.player";
@@ -137,6 +137,8 @@ interface LibraryValue {
   reviewMore: () => void;
   /** After an error: looks for games, and starts the engine, again. */
   retry: () => void;
+  /** The browser refused to save the last review: it's only in this tab. */
+  unsaved: boolean;
   /** Why reviewing is on hold (the player paused it, or the battery is low), or null. */
   paused: Paused;
   pause: () => void;
@@ -198,6 +200,19 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const pauses = useRef(0); // counts pauses, so a game that was paused doesn't teach the speed estimate
   const plan = useRef<{ games: ChessComGame[]; target: number } | null>(null);
 
+  // A browser can refuse to save (a private window, a full disk): the review is still shown, and the player is told.
+  const [unsaved, setUnsaved] = useState(false);
+  const save = useCallback(async (who: string, entry: StoredGame) => {
+    try {
+      await saveGame(who.toLowerCase(), entry);
+      keepSafe();
+      setUnsaved(false);
+    } catch (e) {
+      console.warn("This review couldn't be saved:", e);
+      setUnsaved(true);
+    }
+  }, []);
+
   const sync = useCallback(async (who: string, token: number, have: StoredGame[]) => {
     const live = () => run.current === token;
     lastCheck.current = Date.now();
@@ -215,7 +230,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
         const imported = (await reviewsFromExtension(who)).map(rescored).filter((s) => s.version === ANALYSIS_VERSION && !known.has(s.review.game.id));
         for (const entry of imported) {
           if (!live()) return;
-          await saveGame(who.toLowerCase(), entry);
+          await save(who, entry);
         }
         if (imported.length && live()) {
           const ids = new Set(imported.map((s) => s.review.game.id));
@@ -234,7 +249,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           if (!review || model.failed) continue; // left as it was; tried again next visit
           if (!live()) return;
           const next = { ...entry, review, tagged: model.version };
-          await saveGame(who.toLowerCase(), next);
+          await save(who, next);
           fresh.set(next.review.game.id, next);
         }
         if (fresh.size && live()) setStored((s) => s.map((x) => fresh.get(x.review.game.id) ?? x));
@@ -250,7 +265,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           const next = await withHuman(maia, entry);
           if (next === entry) break; // Maia can't run here: leave the rest for next visit
           if (!live()) return;
-          await saveGame(who.toLowerCase(), next);
+          await save(who, next);
           fresh.set(next.review.game.id, next);
         }
         if (fresh.size && live()) setStored((s) => s.map((x) => fresh.get(x.review.game.id) ?? x));
@@ -354,7 +369,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
           spentPlies += plies[i];
         }
         if (!live()) return;
-        await saveGame(who.toLowerCase(), entry);
+        await save(who, entry);
         setStored((s) => [...s.filter((x) => x.review.game.id !== entry.review.game.id), entry]);
         if (who !== SAMPLE) countGameReviewed("own");
         if (first) {
@@ -540,8 +555,8 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   }, [player, watched, derived.overview]);
 
   const value = useMemo<LibraryValue>(
-    () => ({ player, loaded, stored, ...derived, isSample: player === SAMPLE, more, reviewMore, retry, paused: pausedNow, pause, resume, start, startSample, leave, forgetPlayer }),
-    [player, loaded, stored, derived, more, reviewMore, retry, pausedNow, pause, resume, start, startSample, leave, forgetPlayer],
+    () => ({ player, loaded, stored, ...derived, isSample: player === SAMPLE, more, reviewMore, retry, unsaved, paused: pausedNow, pause, resume, start, startSample, leave, forgetPlayer }),
+    [player, loaded, stored, derived, more, reviewMore, retry, unsaved, pausedNow, pause, resume, start, startSample, leave, forgetPlayer],
   );
 
   return (

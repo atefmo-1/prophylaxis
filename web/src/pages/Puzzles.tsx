@@ -10,6 +10,8 @@ import { IconNext } from "../components/Icons";
 import { useOverview } from "../data";
 import { levelFor, pickPuzzles, recordPuzzle, type Puzzle } from "../lib/puzzles";
 import { dragToUci, isCheck, isMate, legalDests, pieceAt, playUci, sanOf } from "../lib/rules";
+import { exploreMove } from "../library/explore";
+import { WhyNot } from "../review/explore";
 import { href } from "../router";
 import "../review/review.css";
 import "./pages.css";
@@ -205,7 +207,8 @@ function PuzzleBoard(props: {
                 <>
                   <h2>{status === "opening" ? "Watch your opponent's move…" : `Find the best move for ${solver}.`}</h2>
                   {missed && (
-                    <p className="coach-feedback coach-feedback--no" key={missed}>Not this one: <Figurine san={sanOf(fen, missed)} /> doesn't work here. Try another move.</p>
+                    <p className="coach-feedback coach-feedback--no" key={missed}>Not this one: <Figurine san={sanOf(fen, missed)} /> doesn't work here.
+                      <WhyNot fen={fen} uci={missed} tryMove={exploreMove} /> Try another move.</p>
                   )}
                   {ply > 1 && !missed && <p className="coach-feedback coach-feedback--yes">Good. Keep going: what's next?</p>}
                   {hint && (

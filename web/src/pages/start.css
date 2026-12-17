@@ -179,6 +179,18 @@
   font-size: 14px;
 }
 
+.start-ext button {
+  padding: 0;
+  line-height: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* The sample is how most visitors see the coach: a real button, one step quieter than Review my games. */
 .start-sample {
   margin: 14px 0 0;

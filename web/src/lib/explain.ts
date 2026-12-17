@@ -1,7 +1,10 @@
 // Plain-English explanation of one move, built from engine facts in the export and, on your mistakes, Maia-3's
 // chances for players at your rating (analysis/maia.ts).
 import type { GameReview, Move, MoveTag } from "../types";
+import { attacks } from "chessops/attacks";
+import { parseSan } from "chessops/san";
 import { CLASS_META, pct } from "./format";
+import { position } from "./rules";
 
 const list = (items: string[]) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
@@ -73,6 +76,63 @@ export function tagSentence(tag: MoveTag, move: Move): string | null {
       return null;
   }
 }
+
+/** The same sentence about a move you are only trying: "It leaves…", not "It left…". */
+export const asTry = (sentence: string) =>
+  sentence
+    .replace(/^It left /, "It leaves ")
+    .replace(/^It allowed /, "It allows ")
+    .replace(/^It let /, "It lets ")
+    .replace("could be taken", "can be taken")
+    .replace("already threatened", "already threatens")
+    .replace("your move didn't stop it", "this doesn't stop it");
+
+const WORTH: Record<string, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
+
+/**
+ * What the best answer to your move does on the board: "Qxa5, taking your knight". `fen` is the position after your move,
+ * `to` the square it landed on if it captured there. Only what anyone can see on the board, so it's true whatever the
+ * reason the move was bad; a quiet answer is only named.
+ */
+export function answer(fen: string, san: string, capturedOn: string | null = null): string {
+  const pos = position(fen);
+  const move = parseSan(pos, san);
+  if (!move || !("from" in move) || /^O-O/.test(san)) return san;
+  const victim = pos.board.get(move.to);
+  const target = "abcdefgh"[move.to & 7] + ((move.to >> 3) + 1);
+  const did: string[] = [];
+  if (san.includes("x")) did.push(capturedOn === target ? "taking back" : `taking your ${victim?.role ?? "pawn"}`);
+  const after = pos.clone();
+  after.play(move);
+  if (after.isCheckmate()) return `${san}, checkmate`;
+  if (after.isCheck()) did.push("with check");
+  if (!did.length) {
+    // A piece of yours it now attacks and could win: worth more than the attacker, or undefended.
+    const mover = after.board.get(move.to)!;
+    const hit = [...attacks(mover, move.to, after.board.occupied)]
+      .map((sq) => ({ sq, piece: after.board.get(sq) }))
+      .filter(({ sq, piece }) => piece && piece.color !== mover.color && WORTH[piece.role] >= 3 &&
+        (WORTH[piece.role] > WORTH[mover.role] || after.kingAttackers(sq, piece.color, after.board.occupied).isEmpty()))
+      .map(({ piece }) => piece!.role)
+      .sort((a, b) => WORTH[b] - WORTH[a]);
+    if (hit.length) did.push(`attacking your ${hit[0]}${hit.length > 1 ? ` and ${hit[1]}` : ""}`);
+  }
+  return did.length ? `${san}, ${did.join(" ")}` : san;
+}
+
+/** The square a move landed on if it captured something, for `answer`. */
+export const capturedOn = (move: Pick<Move, "san" | "uci">) => (move.san.includes("x") ? move.uci.slice(2, 4) : null);
+
+/** Whether `answer` says something about the move beyond its name. Taking back is what anyone would expect. */
+export const telling = (text: string) => text.includes(",") && !text.endsWith("taking back");
+
+/** For a mistake no rule can explain: what the best answer to it does. Null when that answer is a quiet move. */
+export function plainReason(move: Pick<Move, "san" | "uci" | "fen" | "reply_line">, opponent = "Your opponent"): string | null {
+  const text = move.reply_line[0] ? answer(move.fen, move.reply_line[0], capturedOn(move)) : "";
+  return telling(text) ? `${opponent}'s best answer was ${text}.` : null;
+}
+
+const CLOCK = new Set(["time_pressure", "rushed"]);
 
 const NICE = [7, 10, 15, 20, 30, 50, 100];
 
@@ -192,6 +252,11 @@ export function explain(review: GameReview, i: number): Explanation {
   for (const tag of move.tags) {
     const sentence = tagSentence(tag, move);
     if (sentence) lines.push(sentence);
+  }
+  // No rule says why: say at least what the best answer to it does.
+  if (move.mine && bad && !move.tags.some((t) => !CLOCK.has(t.tag))) {
+    const line = plainReason(move);
+    if (line) lines.push(line);
   }
   if (move.mine) {
     for (const line of [commonMistake(move), fastInHardPosition(move), opponentAnswer(move, review.moves[i + 1])]) if (line) lines.push(line);
