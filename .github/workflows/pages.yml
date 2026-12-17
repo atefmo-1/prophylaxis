@@ -1,4 +1,5 @@
-# Checks the Python reference and the site, builds the static site (web/) and publishes it to GitHub Pages.
+# Checks the Python reference and the site, builds the static site (web/) and publishes it to
+# https://prophylaxis.atefmohamed.com (Vercel, from the `live` branch) and to the old address on GitHub Pages.
 # Nothing deploys unless the checks pass.
 name: Deploy site
 
@@ -77,3 +78,32 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # The same files for prophylaxis.atefmohamed.com: Vercel publishes whatever is on the `live` branch, and builds
+  # nothing itself (vercel.json), so it only ever gets a build that passed the checks above. The branch holds one commit.
+  live:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}
+      - run: |
+          site="$RUNNER_TEMP/site"
+          mkdir "$site"
+          tar -xf "$RUNNER_TEMP/artifact.tar" -C "$site"
+          cp web/vercel.live.json "$site/vercel.json"
+          author=$(git log -1 --format='%an')
+          email=$(git log -1 --format='%ae')
+          message=$(git log -1 --format='%s')
+          cd "$site"
+          git init -q -b live
+          git add -A
+          git -c user.name="$author" -c user.email="$email" commit -q -m "$message" -m "Built from $GITHUB_SHA"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q --force "https://github.com/$GITHUB_REPOSITORY.git" live
+        env:
+          TOKEN: ${{ github.token }}
