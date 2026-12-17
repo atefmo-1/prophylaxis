@@ -19,7 +19,7 @@ Get real chess.com and Lichess players to use Prophylaxis, hear what's wrong wit
 
 Visitors with Do Not Track, Global Privacy Control or "Stop counting my visits" aren't counted, so every number is a floor.
 
-**One page for all of it:** [stats.html](https://atefmo-1.github.io/prophylaxis/stats.html) (not linked from the site) reads
+**One page for all of it:** [stats.html](https://prophylaxis.atefmohamed.com/stats.html) (not linked from the site) reads
 these counts from GoatCounter and shows the "Was this explanation right?" answers by tactic, with a 90% interval on
 the share right. It asks for a GoatCounter API token once (your username in GoatCounter's top menu → API, with only
 "Read statistics" ticked); the token stays in that browser and goes only to GoatCounter.
@@ -118,7 +118,7 @@ Write it up in a few lines (date, numbers, what changed). That's the evidence fo
 Short, plain, in your own words when you reply.
 
 **Does it upload my games? Where does my data go?**
-No. Everything runs in your browser. It downloads your public games from chess.com or Lichess, and Stockfish reviews them on your own computer. There's no server and no account. The site counts anonymous things like "a game was reviewed", never your username or your games. You can turn that off in the menu, and it's all listed here: https://atefmo-1.github.io/prophylaxis/privacy.html
+No. Everything runs in your browser. It downloads your public games from chess.com or Lichess, and Stockfish reviews them on your own computer. There's no server and no account. The site counts anonymous things like "a game was reviewed", never your username or your games. You can turn that off in the menu, and it's all listed here: https://prophylaxis.atefmohamed.com/privacy.html
 
 **Is this allowed? Fair play?**
 It only looks at finished games, like any post-game review. The extension does nothing until the game is over, then opens the review in a side panel. Nothing looks at a game you're still playing.
@@ -145,9 +145,9 @@ Yes, GPL-3.0: https://github.com/atefmo-1/prophylaxis
 
 ## Links
 
-- Site: https://atefmo-1.github.io/prophylaxis/
-- Demo, a made-up sample player: https://atefmo-1.github.io/prophylaxis/?demo
-- Your own games directly: `https://atefmo-1.github.io/prophylaxis/?u=<username>` fills in the username for chess.com; add `&site=lichess` for Lichess. Check both on the live site before posting.
+- Site: https://prophylaxis.atefmohamed.com/
+- Demo, a made-up sample player: https://prophylaxis.atefmohamed.com/?demo
+- Your own games directly: `https://prophylaxis.atefmohamed.com/?u=<username>` fills in the username for chess.com; add `&site=lichess` for Lichess. Check both on the live site before posting.
 - Chrome extension: https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom
 - Source: https://github.com/atefmo-1/prophylaxis
 
@@ -171,8 +171,8 @@ If you'd rather lead with your own games, swap in your real #1 habit.
 >
 > example from the sample player (made-up beginner games): the #1 habit is moving too fast. moves made in under 3 seconds went wrong 14% of the time vs 6% when it took 3-10 seconds. that habit cost about 20% winning chances a game. then it gives you practice positions from your own mistakes.
 >
-> - try the sample, no username needed: https://atefmo-1.github.io/prophylaxis/?demo
-> - with your games: https://atefmo-1.github.io/prophylaxis/?u=yourname (on lichess, add &site=lichess)
+> - try the sample, no username needed: https://prophylaxis.atefmohamed.com/?demo
+> - with your games: https://prophylaxis.atefmohamed.com/?u=yourname (on lichess, add &site=lichess)
 > - there's also a chrome extension that opens the review when a chess.com game ends: [Web Store link]
 >
 > it's free, no account, and your games never leave your browser. only finished games, never live ones.
@@ -200,11 +200,11 @@ Write and edit this in your own words: Lichess doesn't allow mostly AI-written b
 >
 > The fix isn't a new opening. It's five seconds to ask what the last move threatens.
 >
-> If you want to try it on your own games, it works with Lichess usernames: https://atefmo-1.github.io/prophylaxis/?u=yourname&site=lichess
+> If you want to try it on your own games, it works with Lichess usernames: https://prophylaxis.atefmohamed.com/?u=yourname&site=lichess
 >
 > It's free and open source (GPL), with no account, and nothing is uploaded. The engine runs in your browser. It only reviews finished games.
 >
-> - Sample: https://atefmo-1.github.io/prophylaxis/?demo
+> - Sample: https://prophylaxis.atefmohamed.com/?demo
 > - Source: https://github.com/atefmo-1/prophylaxis
 > - How accurate it is, including where it falls short: https://github.com/atefmo-1/prophylaxis/blob/main/ml/results/accuracy.md
 >
@@ -212,7 +212,7 @@ Write and edit this in your own words: Lichess doesn't allow mostly AI-written b
 
 **Forum reply**, only in a thread where someone asks how to stop losing the same way. Keep it short:
 
-> One thing that helped me: look for the habit across games, not the blunder in one. In my [or: a sample set of] games, moves made in under 3 seconds went wrong more than twice as often as moves that took 3-10 seconds. I built a free tool that does this count for you, if it's useful: https://atefmo-1.github.io/prophylaxis/ (it runs in your browser and only looks at finished games).
+> One thing that helped me: look for the habit across games, not the blunder in one. In my [or: a sample set of] games, moves made in under 3 seconds went wrong more than twice as often as moves that took 3-10 seconds. I built a free tool that does this count for you, if it's useful: https://prophylaxis.atefmohamed.com/ (it runs in your browser and only looks at finished games).
 
 ### r/chess
 
@@ -224,8 +224,8 @@ Only after week one, and with a real history in the sub (or a modmail yes).
 >
 > It reviews your recent chess.com or Lichess games with Stockfish 19 in your browser. Then it ranks habits by the winning chance each one costs per game, with how often each shows up and its likely range. Then it gives you practice from your own positions.
 >
-> - Try the sample (made-up beginner games): https://atefmo-1.github.io/prophylaxis/?demo. Its #1 habit is moving too fast: under 3 seconds, 14% of moves went wrong, against 6% at 3-10 seconds.
-> - Your own games: https://atefmo-1.github.io/prophylaxis/?u=yourname
+> - Try the sample (made-up beginner games): https://prophylaxis.atefmohamed.com/?demo. Its #1 habit is moving too fast: under 3 seconds, 14% of moves went wrong, against 6% at 3-10 seconds.
+> - Your own games: https://prophylaxis.atefmohamed.com/?u=yourname
 > - Chrome extension (review opens when a chess.com game ends, finished games only): [Web Store link]
 > - Source and methods: https://github.com/atefmo-1/prophylaxis
 >
@@ -247,7 +247,7 @@ Only after week one, and with a real history in the sub (or a modmail yes).
 
 > I built a free tool that looks across your recent games and tells you which habit costs you most, not just where you blundered. In the sample (made-up beginner games), the top habit is moving too fast: moves under 3 seconds went wrong 14% of the time vs 6% at 3-10 seconds.
 >
-> - Try it: https://atefmo-1.github.io/prophylaxis/?demo
-> - Or with your games: https://atefmo-1.github.io/prophylaxis/?u=yourname
+> - Try it: https://prophylaxis.atefmohamed.com/?demo
+> - Or with your games: https://prophylaxis.atefmohamed.com/?u=yourname
 >
 > It runs in your browser, needs no account, and only reviews finished games. [Admin's name] said it was OK to share. Feedback welcome.

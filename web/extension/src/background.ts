@@ -1,6 +1,7 @@
 // Service worker: confirms a game is finished, runs analysis in the offscreen page, stores results, opens the panel,
-// and shares reviews with the Prophylaxis site through the bridge script on its page.
+// and shares reviews with the Prophylaxis site.
 import { ANALYSIS_VERSION, type StoredGame } from "../../src/analysis/stats";
+import { HOME } from "../../src/lib/address";
 import type { GameReview } from "../../src/types";
 import {
   factsKey,
@@ -138,13 +139,13 @@ async function reviewsFor(player: string): Promise<StoredGame[]> {
   });
 }
 
-/** Messages from the Prophylaxis site's page (public/site-bridge.js). */
+/** Messages from the Prophylaxis site's page. */
 async function fromSite(msg: Extract<Message, { type: `site:${string}` }>): Promise<unknown> {
   switch (msg.type) {
     case "site:hello": {
       if (msg.player) await chrome.storage.local.set({ [SITE_PLAYER]: msg.player });
       const { username } = await getSettings();
-      return { username: username || null, version: ANALYSIS_VERSION };
+      return { username: username || null, version: ANALYSIS_VERSION, sites: [HOME] };
     }
     case "site:reviews":
       return reviewsFor(msg.player);
@@ -153,6 +154,14 @@ async function fromSite(msg: Extract<Message, { type: `site:${string}` }>): Prom
       return { ok: true };
   }
 }
+
+// Straight from the site (the manifest lets only its address do this). Declared there rather than as another page to run
+// a script on, which Chrome would have asked everyone to approve again.
+chrome.runtime.onMessageExternal.addListener((msg: Message, sender, reply) => {
+  if (sender.origin !== HOME || !("type" in msg) || !String(msg.type).startsWith("site:")) return;
+  fromSite(msg as Extract<Message, { type: `site:${string}` }>).then(reply, () => reply(null));
+  return true;
+});
 
 chrome.runtime.onMessage.addListener((msg: Message, sender, reply) => {
   if ("target" in msg) return; // meant for the offscreen page

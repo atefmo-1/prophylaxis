@@ -4,7 +4,7 @@ In chess, *prophylaxis* means seeing a problem coming and stopping it before it 
 
 [![Checks and deploy](https://github.com/atefmo-1/prophylaxis/actions/workflows/pages.yml/badge.svg)](https://github.com/atefmo-1/prophylaxis/actions/workflows/pages.yml)
 
-**Try it: [atefmo-1.github.io/prophylaxis](https://atefmo-1.github.io/prophylaxis/)**. Enter your chess.com or Lichess username; nothing to install, no account. Or open [the sample player](https://atefmo-1.github.io/prophylaxis/?demo) straight away.
+**Try it: [prophylaxis.atefmohamed.com](https://prophylaxis.atefmohamed.com/)**. Enter your chess.com or Lichess username; nothing to install, no account. Or open [the sample player](https://prophylaxis.atefmohamed.com/?demo) straight away.
 
 ![A tour of Prophylaxis with the sample player: a game review and its key moment, the #1 habit, the opening tree and a comparison with a rival](docs/media/tour.gif)
 
@@ -17,7 +17,7 @@ A free chess coach for anyone who plays on chess.com or Lichess. It covers what 
 - **Compare:** you against any player on your site. Their last 30 rated games in your time control are reviewed in your browser like yours, then shown side by side with yours, with tips for beating them drawn from their numbers (their costliest habits, where and when they go wrong, how they convert, their openings), each with its evidence.
 - **How hard was it, at your rating?** On each mistake, how many players at your rating find the better move, whether your move is a common mistake at your level, and how many players at your opponent's rating would have found the punishing answer. From Maia-3, a model of how people play at each rating, checked against real chess.com games.
 - **Honest numbers:** with a few dozen games, rates are shown with a 90% interval, not as falsely exact percentages, and Compare gives either side the edge only when the gap is clear.
-- **Private:** everything runs in your browser. Your games, your username and your analysis stay there; there is no server. The only things sent anywhere are anonymous counts (GoatCounter: no cookies, never a username or a game): which pages are opened, roughly how long since a last visit, that a player was added on chess.com or Lichess, and that the site reviewed a game. "Stop counting my visits" in the player menu, Do Not Track or Global Privacy Control turn them off, and the Chrome extension counts nothing. [What is counted](https://atefmo-1.github.io/prophylaxis/privacy.html).
+- **Private:** everything runs in your browser. Your games, your username and your analysis stay there; there is no server. The only things sent anywhere are anonymous counts (GoatCounter: no cookies, never a username or a game): which pages are opened, roughly how long since a last visit, that a player was added on chess.com or Lichess, and that the site reviewed a game. "Stop counting my visits" in the player menu, Do Not Track or Global Privacy Control turn them off, and the Chrome extension counts nothing. [What is counted](https://prophylaxis.atefmohamed.com/privacy.html).
 
 Only finished games are analysed. It never helps during a live game (chess.com Fair Play policy).
 
@@ -43,7 +43,7 @@ Every number the site shows rests on a test, and so do the things it doesn't sho
 
 ### The site
 
-1. Open [the site](https://atefmo-1.github.io/prophylaxis/) on any device, choose chess.com or Lichess, and enter your username.
+1. Open [the site](https://prophylaxis.atefmohamed.com/) on any device, choose chess.com or Lichess, and enter your username.
 2. Your games load from the site's public API and Stockfish starts reading them, in your browser, on as many cores as your device can spare. Your latest game is reviewed first, in seconds on a laptop; your other recent games follow in the background, newest first, while you read. The first visit reviews as many games as your device gets through in about five minutes (at least 5, so Habits has something to show), and **Games** offers to review more. The top bar shows the progress and a pause button, with the time left on a wide screen (on a phone, both are in the player menu, which always shows the time left), and reviewing pauses by itself when the battery is low and not charging. Close the tab and it picks up where it left off next time, then checks for new games whenever you come back.
 3. Use the six pages:
    - **Review** opens on your latest game. The **Summary** tab is the report card. **Review the key moment** (or **Review N key moments**) turns your worst moves into puzzles: drag a piece to find a better move, or press Tab to reach the board and type it; **Hint**, **Show the answer** and **Skip** are there when you're stuck. The **Moves** tab steps through the game with an explanation for every move (arrow keys, the buttons under the graph, or **Next mistake**).
@@ -121,7 +121,7 @@ npm --prefix web install
 npm --prefix web run dev   # http://localhost:5173
 ```
 
-Every push to `main` deploys the site to GitHub Pages (`.github/workflows/pages.yml`), once ruff, the Python tests and the site's grading check pass. It's a static site with no data in it, so it also runs from any other host or sub-folder (`npm --prefix web run build` → `web/dist/`).
+Every push to `main` deploys the site (`.github/workflows/pages.yml`), once ruff, the Python tests and the site's own checks pass: the tested build goes to the `live` branch, which Vercel publishes at prophylaxis.atefmohamed.com, and to the earlier address on GitHub Pages, which sends visitors on or offers to move their saved games (`web/src/library/moving.ts`). It's a static site with no data in it, so it also runs from any other host or sub-folder (`npm --prefix web run build` → `web/dist/`).
 
 ## How the extension works
 
@@ -137,9 +137,9 @@ Stockfish is GPLv3; its licence ships with the site and the extension in `engine
 ```bash
 uv run pytest                                      # grading (incl. Brilliant and Book), openings, intervals, tactic rules
 (cd ml && uv run pytest)                           # tactic classifier: data, features, duplicate positions, encoder parity with TypeScript
-npm --prefix web test                              # 115 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks, an engine that breaks or goes silent, the move sounds
+npm --prefix web test                              # 121 unit tests (Vitest): grading, habit statistics, the practice scheduler, the exact tactic checks, an engine that breaks or goes silent, the move sounds, joining saved data
 npm --prefix web run typecheck
-npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, move sounds, Habits, Practice, a puzzle, coming back, deleting, Lichess, and the engine failing to load, crashing or getting stuck; made-up games, real engine and models; runs before every deploy
+npm --prefix web run build && npm --prefix web run test:journey   # a whole visit in Chrome: username, review, retry, move sounds, Habits, Practice, a puzzle, coming back, deleting, moving from the old address, Lichess, and the engine failing to load, crashing or getting stuck; made-up games, real engine and models; runs before every deploy
 node web/scripts/check-grading.ts                            # Brilliant and Book in TypeScript give Python's answers
 node web/scripts/check-maia.ts tests/fixtures/maia.json      # Maia's encoding matches the authors' code; the shipped model matches PyTorch
 node web/scripts/check-review.mjs                            # the review in Chrome with the sample player: summary, key moment, wrong and right tries (dev server running)
@@ -149,6 +149,7 @@ node web/scripts/check-start.mjs <username>                  # the site end to e
 node web/scripts/check-device.mjs <username> [laptop|phone]   # engines, time budget, time left, pausing, as a laptop or a slow phone
 node web/scripts/check-extension.mjs <username> <gameId>     # the extension's post-game review
 node web/scripts/check-bridge.mjs <username>                 # extension and site together (dev server running)
+node web/scripts/check-addresses.mjs web/dist-extension talks  # the extension at the site's old and new addresses
 ```
 
 ## Roadmap

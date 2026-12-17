@@ -1,16 +1,22 @@
 # Chrome Web Store listing
 
 **Status:** published. Version 0.1.0 was submitted on 2026-11-28 and was live by 2026-12-12; 0.1.1 is live since
-2026-12-14. Version 0.1.2 was submitted on 2026-12-15. Item ID
+2026-12-14, and 0.1.2 since 2026-12-15. Version 0.1.3 is built, not submitted. Item ID
 `bgodmljmfmalkipeaobgmeefpmimneom`: https://chromewebstore.google.com/detail/prophylaxis/bgodmljmfmalkipeaobgmeefpmimneom
 
 Everything the Chrome Web Store's forms ask for, ready to paste. The images in this folder come from the sample
 player only (`web/scripts/make-store-images.mjs`).
 
-**Upload package:** `web/prophylaxis-extension-0.1.2.zip`, made by `npm run pack:extension` in `web/`. It is the built
+**Upload package:** `web/prophylaxis-extension-0.1.3.zip`, made by `npm run pack:extension` in `web/`. It is the built
 extension without the `localhost` match used for development. It isn't committed; run the command to make it.
 
-**What 0.1.2 changes:** the site's tactic model of December 15, with the exact checks for trapped pieces, skewers and
+**What 0.1.3 changes:** it works with the website's new address, https://prophylaxis.atefmohamed.com: the panel's links
+open it, and the site can pick up reviews there (`externally_connectable`, for that address only). The old address keeps
+working. Chrome's permission warnings are word for word those of 0.1.2, so nobody is asked to approve anything again.
+With the upload, change three things in the dashboard: the description's website line, the homepage URL and the
+privacy policy URL; and paste the new text for the github.io content script in the Privacy practices tab.
+
+**What 0.1.2 changed:** the site's tactic model of December 15, with the exact checks for trapped pieces, skewers and
 discovered attacks, and the accuracy formula fitted to chess.com's. Permissions, what it downloads, and the scripts it runs
 on chess.com are the same as 0.1.1, so the Privacy practices tab needs no change. Reviews it saved before keep their old
 names and accuracy in the side panel; the site updates its own copies.
@@ -50,7 +56,7 @@ FAIR PLAY
 • It never helps during a game. A game is only reviewed once chess.com has published it in your public archive of finished games.
 
 Free and open source (GPL-3.0): https://github.com/atefmo-1/prophylaxis
-Website: https://atefmo-1.github.io/prophylaxis/
+Website: https://prophylaxis.atefmohamed.com/
 ```
 
 **Category:** Education
@@ -62,7 +68,7 @@ Website: https://atefmo-1.github.io/prophylaxis/
 - Small promo tile (440×280): `promo-small.png`
 
 **Official URL:** leave empty (needs a verified domain)
-**Homepage URL:** https://atefmo-1.github.io/prophylaxis/
+**Homepage URL:** https://prophylaxis.atefmohamed.com/
 **Support URL:** https://github.com/atefmo-1/prophylaxis/issues
 
 ---
@@ -84,7 +90,7 @@ Reviews the chess.com games you finish, in Chrome's side panel next to the board
 | `offscreen` | Runs the Stockfish chess engine in Web Workers to analyse a finished game. A service worker can't start Web Workers, so the analysis runs in an offscreen document. |
 | Host permission `https://api.chess.com/*` | Downloads the game you just finished from chess.com's public game archive, which only lists finished games. |
 | Content script on `https://www.chess.com/*` | Notices when you are on the page of a game that has ended (from the page address and chess.com's game-over card), and shows a small card with the review's result. It never reads the board or moves from the page. chess.com changes pages without reloading, so the script has to be present on all its pages to notice a game page. |
-| Content script on `https://atefmo-1.github.io/prophylaxis/*` | Lets the Prophylaxis website, when you open it, pick up the reviews this extension made and send back your habits. This stays inside your browser. |
+| Content script on `https://atefmo-1.github.io/prophylaxis/*` | Lets the Prophylaxis website at its earlier address, when you open it, pick up the reviews this extension made and send back your habits. This stays inside your browser. (The current address, prophylaxis.atefmohamed.com, does the same through `externally_connectable`, which needs no permission.) |
 
 **Remote code:** No, I am not using remote code. (The engine and models are inside the package.)
 
@@ -97,7 +103,7 @@ Then tick all three certifications:
 - I do not use or transfer user data for purposes that are unrelated to my item's single purpose
 - I do not use or transfer user data to determine creditworthiness or for lending purposes
 
-**Privacy policy URL:** https://atefmo-1.github.io/prophylaxis/privacy.html
+**Privacy policy URL:** https://prophylaxis.atefmohamed.com/privacy.html
 
 ---
 

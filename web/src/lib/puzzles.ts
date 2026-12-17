@@ -36,6 +36,7 @@ export const TAG_THEMES: Record<string, string[]> = {
 export const hasPuzzles = (tag: string | null) => tag === null || tag in TAG_THEMES;
 
 const KEY = "prophylaxis.puzzles.v1";
+export { KEY as PUZZLES_KEY };
 const STEP = 40;
 const LOWEST = 400;
 const HIGHEST = 1700;
@@ -45,12 +46,26 @@ interface Stored {
   seen: string[];
 }
 
-function load(): Stored {
+function parse(value: string | null): Stored {
   try {
-    return { level: {}, seen: [], ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Stored>) };
+    return { level: {}, seen: [], ...(JSON.parse(value ?? "{}") as Partial<Stored>) };
   } catch {
     return { level: {}, seen: [] };
   }
+}
+
+function load(): Stored {
+  try {
+    return parse(localStorage.getItem(KEY));
+  } catch {
+    return parse(null); // storage is refused
+  }
+}
+
+/** Two saved records put together (library/moving.ts): every puzzle seen in either, and `mine`'s level where both have one. */
+export function mergePuzzles(mine: string, theirs: string): string {
+  const [a, b] = [parse(mine), parse(theirs)];
+  return JSON.stringify({ level: { ...b.level, ...a.level }, seen: [...new Set([...b.seen, ...a.seen])].slice(-2000) });
 }
 
 function save(s: Stored) {

@@ -2,6 +2,7 @@
 import type { ChessComGame, Frame } from "../../src/analysis/review";
 import type { GameFacts } from "../../src/analysis/stats";
 import type { Color, Weakness } from "../../src/types";
+import { HOME, OLD_HOME } from "../../src/lib/address";
 
 export interface Settings {
   username: string; // empty until the player sets it in the panel
@@ -11,18 +12,19 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   username: "",
-  siteUrl: "https://atefmo-1.github.io/prophylaxis/",
+  siteUrl: `${HOME}/`,
   autoOpen: true,
 };
 
-// The old default, from before the site was deployed. Saving Settings stored it, so treat it as "not set".
-const OLD_DEFAULT_SITE = "http://localhost:5173/";
+// Earlier defaults: from before the site was deployed, and its address until 0.1.3. Saving Settings stored them, so
+// treat them as "not set".
+const OLD_DEFAULT_SITES = ["http://localhost:5173/", OLD_HOME];
 
 export async function getSettings(): Promise<Settings> {
   const stored = await chrome.storage.sync.get({ ...DEFAULTS } as Record<string, unknown>);
   return {
     username: String(stored.username || DEFAULTS.username),
-    siteUrl: String(stored.siteUrl && stored.siteUrl !== OLD_DEFAULT_SITE ? stored.siteUrl : DEFAULTS.siteUrl),
+    siteUrl: String(stored.siteUrl && !OLD_DEFAULT_SITES.includes(String(stored.siteUrl).replace(/\/?$/, "/")) ? stored.siteUrl : DEFAULTS.siteUrl),
     autoOpen: stored.autoOpen !== false,
   };
 }
@@ -68,7 +70,8 @@ export type Message =
   | { type: "failed"; id: string; message: string }
   // Offscreen documents can't read chrome.storage, so the worker sends the player's habits along.
   | { target: "offscreen"; type: "analyse"; id: string; username: string; habits: SiteHabits | null }
-  // From the site, through the bridge script on its page (public/site-bridge.js)
+  // From the site: sent by Chrome itself (externally_connectable), or at its old address and when developing through
+  // the bridge script on its page (public/site-bridge.js)
   | { type: "site:hello"; player: string | null }
   | { type: "site:reviews"; player: string }
   | { type: "site:habits"; player: string; habits: SiteHabits };

@@ -19,6 +19,7 @@ export interface PracticeLog {
 
 const KEY = "coach.practice.v1";
 const LOG_KEY = "coach.practice.log.v1";
+export { KEY as PRACTICE_KEY, LOG_KEY as PRACTICE_LOG_KEY };
 const LOG_MAX = 5000;
 const DAY = 24 * 60 * 60 * 1000;
 const OLD_STEPS = [1, 3, 7, 21]; // the fixed schedule before FSRS: days after a miss, then after each find in a row
@@ -45,11 +46,20 @@ function migrate(item: Stored): PracticeItem {
   };
 }
 
-function read<T>(key: string): T[] {
+function parse<T>(value: string | null): T[] {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "[]") as T[];
+    const parsed: unknown = JSON.parse(value ?? "[]");
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
+  }
+}
+
+function read<T>(key: string): T[] {
+  try {
+    return parse<T>(localStorage.getItem(key));
+  } catch {
+    return []; // storage is refused
   }
 }
 
@@ -76,4 +86,20 @@ export function recordAttempt(game: string, ply: number, grade: Grade, now = Dat
   write(KEY, existing ? items.map((i) => (i === existing ? next : i)) : [...items, next]);
   const expected = existing ? Math.round(retrievability(daysBetween(existing.last, now), existing.s) * 1000) / 1000 : null;
   write(LOG_KEY, [...loadPracticeLog(), { game, ply, t: now, grade, expected }].slice(-LOG_MAX));
+}
+
+/** Two saved schedules put together (library/moving.ts): a position in both keeps its latest attempt. */
+export function mergePractice(a: string, b: string): string {
+  const items = new Map<string, PracticeItem>();
+  for (const item of [...parse<Stored>(a), ...parse<Stored>(b)].map(migrate)) {
+    const id = `${item.game}/${item.ply}`;
+    const other = items.get(id);
+    if (!other || item.last > other.last) items.set(id, item);
+  }
+  return JSON.stringify([...items.values()]);
+}
+
+export function mergePracticeLog(a: string, b: string): string {
+  const all = new Map([...parse<PracticeLog>(a), ...parse<PracticeLog>(b)].map((l) => [`${l.game}/${l.ply}/${l.t}`, l]));
+  return JSON.stringify([...all.values()].sort((x, y) => x.t - y.t).slice(-LOG_MAX));
 }

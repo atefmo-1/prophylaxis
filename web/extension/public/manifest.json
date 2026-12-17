@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prophylaxis",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "After a chess.com game ends: the move it turned on, the habit behind it, and a retry. Never looks at a game until it's over.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "sidePanel", "offscreen"],
@@ -15,6 +15,7 @@
       "run_at": "document_start"
     }
   ],
+  "externally_connectable": { "matches": ["https://prophylaxis.atefmohamed.com/*"] },
   "side_panel": { "default_path": "panel.html" },
   "action": {
     "default_title": "Prophylaxis",

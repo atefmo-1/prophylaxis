@@ -2,6 +2,13 @@
 
 The changes a player would notice, newest first. Each links to the study or report behind it.
 
+## December 17, 2026
+
+- **A new address: [prophylaxis.atefmohamed.com](https://prophylaxis.atefmohamed.com/).** The old one keeps working. If you
+  have saved games there, "Move my games" brings your reviews, practice and puzzles to the new address, from one tab to
+  the other inside your browser. If you have the Chrome extension, stay at the old address until it updates to 0.1.3.
+- **Chrome extension 0.1.2:** it names tactics with the model of December 15 and works out accuracy as the site does.
+
 ## December 16, 2026
 
 - **Moves have sounds:** short marimba notes in Review, Practice, puzzles and the opening tree. A move, a capture,

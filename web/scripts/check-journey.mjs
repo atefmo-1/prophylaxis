@@ -1,6 +1,6 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
 // first review being read live, its key moments retried, the other games, Habits, Practice, a puzzle, Games, Openings, a phone,
-// coming back after a new game, deleting everything, a Lichess player's first visit, the chess engine's files failing to
+// coming back after a new game, deleting everything, moving from the old address to the new one, a Lichess player's first visit, the chess engine's files failing to
 // arrive, and engines that break in the middle of a game.
 //
 // chess.com and Lichess are played by this script: Chrome is told that every address outside this machine is a small
@@ -168,8 +168,21 @@ const asked = []; // what the site asked chess.com and Lichess for
 const keys = mkdtempSync(join(tmpdir(), "journey-"));
 const [key, cert] = [join(keys, "key.pem"), join(keys, "cert.pem")];
 execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=journey", "-keyout", key, "-out", cert], { stdio: "ignore" });
+// The site's own two addresses, for moving from one to the other. Both serve the built files, as they really do.
+const HOME = "https://prophylaxis.atefmohamed.com";
+const OLD = "https://atefmo-1.github.io";
 const outside = createSecureServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
   const url = `https://${req.headers.host}${req.url}`;
+  const { origin: address, pathname } = new URL(url);
+  const own = address === HOME ? pathname : address === OLD && pathname.startsWith("/prophylaxis/") ? pathname.slice("/prophylaxis".length) : null;
+  if (own) {
+    const file = normalize(join(dist, own.endsWith("/") ? `${own}index.html` : own));
+    if (!file.startsWith(dist) || !existsSync(file)) {
+      if (own !== "/favicon.ico") problems.push(`404 ${url}`);
+      return void res.writeHead(404).end();
+    }
+    return void res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  }
   const api = url.startsWith(`${CHESSCOM}/`) ? chesscom : url.startsWith(`${LICHESS}/`) ? lichess : null;
   if (!api || req.method !== "GET") {
     // Chrome's own traffic (updates and the like) comes from no page, and says so or doesn't say.
@@ -195,7 +208,12 @@ let page;
 
 async function newVisitor() {
   const context = await browser.createBrowserContext();
-  page = await context.newPage();
+  await watch(await context.newPage());
+}
+
+/** Makes this the page the steps read and use, and has anything that goes wrong on it fail the test. */
+async function watch(opened) {
+  page = opened;
   await page.evaluateOnNewDocument((cores) => {
     Object.defineProperty(Navigator.prototype, "hardwareConcurrency", { get: () => cores });
     Object.defineProperty(Navigator.prototype, "deviceMemory", { get: () => 8 });
@@ -255,6 +273,23 @@ const saved = () =>
           const games = tx.objectStore("games").getAll();
           const months = tx.objectStore("months").getAll();
           tx.oncomplete = () => (req.result.close(), res({ games: games.result.map((r) => r.stored), months: months.result }));
+        };
+      }),
+  );
+
+/** Everything saved in this browser exactly as it is stored: the database's records and the small settings. */
+const everything = () =>
+  page.evaluate(
+    () =>
+      new Promise((res, rej) => {
+        const req = indexedDB.open("prophylaxis");
+        req.onerror = () => rej(req.error);
+        req.onsuccess = () => {
+          const tx = req.result.transaction(["games", "months"]);
+          const read = (name) => [tx.objectStore(name).getAllKeys(), tx.objectStore(name).getAll()];
+          const all = { games: read("games"), months: read("months") };
+          const rows = ([keys, values]) => Object.fromEntries(keys.result.map((k, i) => [k, values.result[i]]));
+          tx.oncomplete = () => (req.result.close(), res({ games: rows(all.games), months: rows(all.months), settings: { ...localStorage } }));
         };
       }),
   );
@@ -504,6 +539,8 @@ try {
     return checkReviews([...FIRST, LATER]);
   });
 
+  const before = await everything(); // what this visitor takes along when they move, below
+
   await step("deleting the player leaves nothing behind", async () => {
     await page.click(".me summary");
     const hold = await (await button("Hold to delete")).boundingBox();
@@ -521,6 +558,112 @@ try {
     const allowed = new RegExp(`^${CHESSCOM}/(nobody-by-this-name|${user}(/games/(archives|\\d{4}/\\d{2}))?)$`);
     assert.deepEqual(asked.filter((url) => !allowed.test(url)), []);
     return `${asked.length} requests`;
+  });
+
+  // --- The old address, and moving to the new one ---
+  // On the real addresses the site counts visits; these visitors have said no to that, so any count sent fails the test.
+  const uncounted = () => page.evaluate(() => localStorage.setItem("coach.analytics.off", "1"));
+
+  await newVisitor();
+  await step("the old address sends a new visitor on, to the same page and still uncounted", async () => {
+    await page.goto(`${OLD}/prophylaxis/privacy.html`);
+    await uncounted();
+    await page.goto(`${OLD}/prophylaxis/?u=${user}&site=lichess#/patterns`);
+    await until("the new address", () => page.url() === `${HOME}/?u=${user}&site=lichess#/patterns`);
+    await sees("#username");
+    assert.equal(await page.$eval("#username", (el) => el.value), user, "the link's username");
+    assert.equal(await page.evaluate(() => localStorage.getItem("coach.analytics.off")), "1");
+    assert.match(await text(".start-copy"), /Used Prophylaxis at atefmo-1\.github\.io\/prophylaxis\? Bring your games here/);
+  });
+
+  await step("someone with nothing at the old address is told so", async () => {
+    await page.$$eval(".start-ext a", (links) => links.find((a) => a.textContent === "Bring your games here").click());
+    await until("the answer", async () => /There were no saved games at the old address/.test(await text(".start-copy")));
+    assert.equal(page.url(), `${HOME}/`);
+  });
+
+  await newVisitor();
+  const COPIES = 40; // of each review, for as many games as a real player may have
+  await step("saved games and practice move to the new address, and only then leave the old one", async () => {
+    const old = page;
+    await page.goto(`${OLD}/prophylaxis/privacy.html`);
+    await uncounted();
+    const put = { ...before, settings: { ...before.settings, "coach.analytics.off": "1", "coach.theme": "dark", "prophylaxis.stats.token": "private" } };
+    await page.evaluate(
+      ({ games, months, settings }, copies) =>
+        new Promise((res, rej) => {
+          for (const [k, v] of Object.entries(settings)) localStorage.setItem(k, v);
+          const req = indexedDB.open("prophylaxis", 1);
+          req.onupgradeneeded = () => ["games", "months"].forEach((s) => req.result.createObjectStore(s).createIndex("player", "player"));
+          req.onerror = () => rej(req.error);
+          req.onsuccess = () => {
+            const tx = req.result.transaction(["games", "months"], "readwrite");
+            for (const [k, v] of Object.entries(months)) tx.objectStore("months").put(v, k);
+            for (const [k, v] of Object.entries(games)) {
+              tx.objectStore("games").put(v, k);
+              // Someone they compared themselves with, so that these don't count as their own games.
+              for (let i = 0; i < copies; i++) tx.objectStore("games").put({ ...v, player: "rival" }, `rival/${v.id}-${i}`);
+            }
+            tx.oncomplete = () => (req.result.close(), res());
+            tx.onerror = () => rej(tx.error);
+          };
+        }),
+      put,
+      COPIES,
+    );
+    const was = await everything();
+    await page.goto(`${OLD}/prophylaxis/#/patterns`);
+    await sees(".focus"); // still usable here until they choose to move
+    assert.match(await text(".moved"), /new address: prophylaxis\.atefmohamed\.com/);
+    const opened = new Promise((r) => old.once("popup", r));
+    await press("Move my games");
+    const t = Date.now();
+    await watch(await opened);
+    await until("the new address, with the games", async () => page.url() === `${HOME}/#/patterns` && (await page.$(".focus")), 60_000);
+    const seconds = (Date.now() - t) / 1000;
+    const now = await everything();
+    assert.deepEqual(Object.keys(now.games).sort(), Object.keys(was.games).sort(), "every review");
+    assert.deepEqual(now.games, was.games, "each review as it was");
+    assert.deepEqual(Object.keys(now.months), Object.keys(was.months), "the months already downloaded");
+    const { "prophylaxis.stats.token": secret, ...settings } = was.settings;
+    assert.deepEqual(now.settings, settings, "practice, puzzles and settings, but not the owner's password for the counts");
+    assert.equal(secret, "private");
+    const left = await old.evaluate(() => document.querySelector("h1").textContent);
+    assert.equal(left, "Your games have moved");
+    const home = page;
+    page = old;
+    const behind = await everything();
+    assert.deepEqual([Object.keys(behind.games), Object.keys(behind.months), Object.keys(behind.settings)], [[], [], ["prophylaxis.stats.token"]], "left at the old address");
+    await page.goto(`${OLD}/prophylaxis/`);
+    await until("the old address to send them on", () => page.url().startsWith(HOME));
+    await page.close();
+    page = home;
+    return `${Object.keys(was.games).length} reviews in ${seconds.toFixed(1)} s`;
+  });
+
+  await newVisitor();
+  await step("a move that breaks off loses nothing, and works the second time", async () => {
+    const old = page;
+    await page.goto(`${OLD}/prophylaxis/privacy.html`);
+    await uncounted();
+    await page.evaluate((settings) => Object.entries(settings).forEach(([k, v]) => localStorage.setItem(k, v)), before.settings);
+    await page.evaluate(() => localStorage.setItem("coach.analytics.off", "1"));
+    const kept = await page.evaluate(() => ({ ...localStorage }));
+    await page.goto(`${OLD}/prophylaxis/`);
+    await sees(".moved");
+    const closed = new Promise((r) => old.once("popup", r));
+    await press("Move my games");
+    await (await closed).close(); // before anything has gone over
+    await until("the old tab to give up", async () => /weren't moved/.test(await text("h1")));
+    assert.match(await text(".moving"), /The other tab was closed\. Everything is still saved here/);
+    assert.deepEqual(await page.evaluate(() => ({ ...localStorage })), kept, "nothing was deleted");
+    await Promise.all([page.waitForNavigation(), press("Back to my games")]);
+    await sees(".moved");
+    const opened = new Promise((r) => old.once("popup", r));
+    await press("Move my games");
+    await watch(await opened);
+    await until("the new address", () => page.url() === `${HOME}/`, 60_000);
+    assert.deepEqual(await page.evaluate(() => localStorage.getItem("coach.practice.v1")), kept["coach.practice.v1"], "their practice");
   });
 
   await newVisitor();

@@ -69,8 +69,9 @@ jobs:
         with:
           path: web/dist
 
+  # After `live`: this address hands visitors over to the new one, which has to be ready for them.
   deploy:
-    needs: build
+    needs: live
     runs-on: ubuntu-latest
     environment:
       name: github-pages

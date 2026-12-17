@@ -4,6 +4,8 @@ import { Move as Figurine, Notation } from "../components/Notation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Board, type Arrow } from "../components/Board";
 import { ClassIcon } from "../components/ClassIcon";
+import { UsedBefore } from "../components/Moving";
+import { atHome } from "../lib/address";
 import { CLASS_META, extensionFits, MAKER, moveLabel, REPO, STORE } from "../lib/format";
 import { uciOfSan } from "../lib/rules";
 import type { MoveClass } from "../types";
@@ -37,7 +39,7 @@ function linked(): { name: string; site: Site } | null {
   return { name, site: params.get("site") === "lichess" ? "lichess" : "chesscom" };
 }
 
-export function Start() {
+export function Start({ nothingFound = false }: { nothingFound?: boolean }) {
   const { start, startSample } = useLibrary();
   const [link] = useState(linked);
   const [name, setName] = useState(link?.name ?? "");
@@ -136,6 +138,7 @@ export function Start() {
               Play on chess.com? <a href={STORE}>Get the Chrome extension</a>: it reviews each game the moment it ends.
             </p>
           )}
+          {atHome() && <UsedBefore nothingFound={nothingFound} />}
         </div>
         <Replay />
       </section>

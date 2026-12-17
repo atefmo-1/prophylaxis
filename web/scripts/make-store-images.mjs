@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const WEB = path.resolve(import.meta.dirname, "..");
 const OUT = path.resolve(WEB, "../docs/web-store");
 const RAW = fs.mkdtempSync(path.join(os.tmpdir(), "store-"));
-const SITE = "https://atefmo-1.github.io/prophylaxis/";
+const SITE = "https://prophylaxis.atefmohamed.com/";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
 

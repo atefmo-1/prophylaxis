@@ -415,6 +415,15 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     };
   }, [setPaused]);
 
+  // When the library goes away (the games are moving to the new address), so does the work for it.
+  useEffect(
+    () => () => {
+      run.current++;
+      device.current?.pool.cancel();
+    },
+    [],
+  );
+
   // Load the player's saved games, then look for new ones.
   useEffect(() => {
     const token = ++run.current;

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-React + Vite + TypeScript static site on GitHub Pages, linked from the owner's portfolio website, plus a Chrome extension built from the same code. Games come from chess.com's public API and are reviewed in the visitor's browser: Stockfish 19 Lite as WebAssembly, a small ONNX tactic model, reviews kept in IndexedDB. The Python pipeline (`coach`) is the reference implementation the browser analysis is tested against.
+React + Vite + TypeScript static site at prophylaxis.atefmohamed.com (Vercel; the earlier address on GitHub Pages hands over to it), linked from the owner's portfolio website, plus a Chrome extension built from the same code. Games come from chess.com's public API and are reviewed in the visitor's browser: Stockfish 19 Lite as WebAssembly, a small ONNX tactic model, reviews kept in IndexedDB. The Python pipeline (`coach`) is the reference implementation the browser analysis is tested against.
 
 ## Users
 

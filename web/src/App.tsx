@@ -3,6 +3,7 @@ import { nameOf, profileUrl, siteName } from "./lib/player";
 import { useEffect, useRef, useState } from "react";
 import { HoldButton } from "./components/HoldButton";
 import { Mark } from "./components/Mark";
+import { HandingOver, MovedBar } from "./components/Moving";
 import { ComparePill, failure, pausedLabel, ProgressPill } from "./components/Progress";
 import { useOverview } from "./data";
 import { canChooseCounting, countPage, countVisit, counting, setCounting, type Visitor } from "./lib/analytics";
@@ -220,11 +221,14 @@ function TopBar({ route }: { route: Route }) {
   );
 }
 
-export function App() {
+/** `offerMove`: at the old address, with saved games to bring to the new one. `nothingFound`: there were none to bring. */
+export function App({ offerMove = false, nothingFound = false }: { offerMove?: boolean; nothingFound?: boolean }) {
+  const [handing, setHanding] = useState<{ tab: Window } | null>(null);
+  if (handing) return <HandingOver tab={handing.tab} />; // in place of the library, so nothing is being reviewed meanwhile
   return (
     <LibraryProvider>
       <ComparisonProvider>
-        <Shell />
+        <Shell onMove={offerMove ? (tab) => setHanding({ tab }) : null} nothingFound={nothingFound} />
       </ComparisonProvider>
     </LibraryProvider>
   );
@@ -236,7 +240,7 @@ const PAGE_NAMES: Record<Route["name"], string> = {
   openings: "openings", compare: "compare",
 };
 
-function Shell() {
+function Shell({ onMove, nothingFound }: { onMove: ((tab: Window) => void) | null; nothingFound: boolean }) {
   const route = useRoute();
   const { player, isSample } = useLibrary();
 
@@ -257,9 +261,10 @@ function Shell() {
         Skip to content
       </a>
       <TopBar route={route} />
+      {onMove && <MovedBar onMove={onMove} />}
       <main id="main">
         {!player ? (
-          <Start />
+          <Start nothingFound={nothingFound} />
         ) : route.name === "patterns" ? (
           <Habits />
         ) : route.name === "practice" ? (
