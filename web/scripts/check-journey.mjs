@@ -1,5 +1,5 @@
 // A whole visit, start to finish, on the built site (dist/) in a real Chrome: an unknown username, a known one, the
-// first review being read live, its key moments retried, the other games, Habits, Practice, Games, Openings, a phone,
+// first review being read live, its key moments retried, the other games, Habits, Practice, a puzzle, Games, Openings, a phone,
 // coming back after a new game, deleting everything, a Lichess player's first visit, the chess engine's files failing to
 // arrive, and engines that break in the middle of a game.
 //
@@ -21,7 +21,11 @@ import { createServer } from "node:http";
 import { createServer as createSecureServer } from "node:https";
 import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
+import { Chess } from "chessops/chess";
+import { parseFen } from "chessops/fen";
+import { makeSquare, parseUci } from "chessops/util";
 import puppeteer from "puppeteer-core";
+import { isDeepStrictEqual } from "node:util";
 import { gameAccuracy } from "../src/analysis/grading.ts";
 
 const out = process.argv[2] ?? ".";
@@ -57,6 +61,7 @@ const FIRST = ["s02", "s05", "s12", "s20", "s29"];
 const NAMED_BY_MODEL = "s20";
 const LATER = "s31";
 const NEWEST = reviewed.get(FIRST.at(-1));
+const FORKS = JSON.parse(readFileSync(join(web, "public/puzzles/fork.json"), "utf8")).map(([, fen, moves]) => ({ fen, moves: moves.split(" ") }));
 
 /** What the stand-in chess.com lists right now; the test adds a game to it later. */
 let onChessCom = take(FIRST);
@@ -199,7 +204,8 @@ async function newVisitor() {
     window.heard = [];
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...given) {
-      window.heard.push({ 20: "move", 24: "capture", 32: "castle", 45: "check" }[Math.round(this.buffer.duration * 100)] ?? this.buffer.duration);
+      const names = { 515: "move", 640: "capture", 710: "castle", 810: "check", 1485: "promote", 2120: "mate", 1300: "draw", 970: "wrong", 1200: "solved" };
+      window.heard.push(names[Math.round(this.buffer.duration * 1000)] ?? this.buffer.duration);
       return start.apply(this, given);
     };
   }, CORES);
@@ -361,20 +367,20 @@ try {
     await heard();
     await play(wrong);
     await sees(".coach-feedback--no");
-    assert.equal((await heard()).length, 1, "sounds for a wrong try");
+    assert.deepEqual(await heard(), ["wrong"], "the sound of a wrong try");
     assert.match(await text(".coach-feedback--no"), /Not quite: .+ leaves your chances at \d+%/);
     await play(move.retry.accept[0]);
     await sees(".coach-feedback--yes");
     assert.match(await text(".coach-feedback--yes"), /Good move/);
     await new Promise((r) => setTimeout(r, 300));
-    assert.equal((await heard()).length, 1, "sounds for the right move: once, as the piece lands");
+    assert.deepEqual(await heard(), ["solved"], "the sound of the right move: once, as the piece lands");
     assert.match(await text(".coach-verdict"), /your chances went from \d+% to \d+%/);
     assert.ok(move.tags.length, "the mistake is named");
   });
 
   await step("pieces sound like what they do, and can be silenced", async () => {
     const { moves } = NEWEST;
-    const kind = ({ san }) => (/[+#]/.test(san) ? "check" : san.startsWith("O-O") ? "castle" : san.includes("x") ? "capture" : "move");
+    const kind = ({ san }) => (san.endsWith("#") ? "mate" : san.includes("=") ? "promote" : san.endsWith("+") ? "check" : san.startsWith("O-O") ? "castle" : san.includes("x") ? "capture" : "move");
     const key = async (name) => (await page.keyboard.press(name), await new Promise((r) => setTimeout(r, 90)));
     await page.evaluate(() => document.activeElement?.blur());
     await key("Home");
@@ -420,8 +426,10 @@ try {
     const [, number, dots] = (await text(".coach-context")).match(/you played (\d+)(\.|…)/);
     const ply = 2 * Number(number) - (dots === "." ? 1 : 0);
     const review = (await saved()).games.find((s) => s.review.game.opponent === opponent).review;
+    await heard();
     await play(review.moves[ply - 1].retry.accept[0]);
     await sees(".coach-feedback--yes");
+    assert.deepEqual(await heard(), ["solved"], "the sound of a position solved");
     while (!(await page.$(".session-recap"))) {
       const next = (await page.$$('xpath/.//button[contains(., "Next position") or contains(., "Finish") or normalize-space(.)="Skip"]')).at(0);
       await next?.click();
@@ -429,6 +437,41 @@ try {
     }
     assert.match(await text("h1"), /^Session done: 1 of \d found$/);
     assert.match(await text(".session-recap li"), /back (tomorrow|in)/);
+  });
+
+  await step("a puzzle: a wrong try, then solved, each with its sound", async () => {
+    await open("#/puzzles/allowed_fork");
+    const solving = async () => {
+      await until("your turn", async () => /Find the best move/.test(await text(".coach h2")));
+      await new Promise((r) => setTimeout(r, 100)); // the opponent's move has only just sounded
+    };
+    await solving();
+    // Which puzzle it is: the one whose pieces, after the opponent's first move, are the ones on the board.
+    const pieces = await page.$$eval(".rv cg-board piece:not(.ghost)", (all) => all.map((p) => `${p.cgKey} ${p.cgPiece}`).sort());
+    const after = (fen, uci) => {
+      const pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
+      pos.play(parseUci(uci));
+      return pos;
+    };
+    const onBoard = (pos) => [...pos.board].map(([square, p]) => `${makeSquare(square)} ${p.color} ${p.role}`).sort();
+    const puzzle = FORKS.find((p) => isDeepStrictEqual(onBoard(after(p.fen, p.moves[0])), pieces));
+    assert.ok(puzzle, "the puzzle on the board is one of the site's");
+    const pos = after(puzzle.fen, puzzle.moves[0]);
+    const [from, dests] = [...pos.allDests()].find(([square, to]) => to.nonEmpty() && makeSquare(square) !== puzzle.moves[1].slice(0, 2));
+    await heard();
+    await play(makeSquare(from) + makeSquare(dests.first()));
+    await sees(".coach-feedback--no");
+    assert.deepEqual(await heard(), ["wrong"], "the sound of a wrong try");
+    for (let i = 1; i < puzzle.moves.length; i += 2) {
+      await solving();
+      await play(puzzle.moves[i]);
+      if (i < puzzle.moves.length - 1) await until("the reply", async () => (await page.evaluate(() => window.heard.length)) >= i + 1);
+    }
+    await until("the puzzle to be solved", async () => /^Solved, after a wrong try/.test(await text(".coach-feedback")));
+    const sounds = await heard();
+    assert.equal(sounds.length, puzzle.moves.length - 1, `one sound for each move: ${sounds}`);
+    assert.equal(sounds.at(-1), "solved");
+    return sounds.join(", ");
   });
 
   await step("Games and Openings list them", async () => {

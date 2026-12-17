@@ -181,8 +181,12 @@ function Session({
   };
   const onMove = (orig: string, dest: string) => {
     const uci = dragToUci(p.fen, orig, dest);
-    if (p.accept.includes(uci)) finish("found", uci);
-    else setAttempt((a) => ({ ...a, tries: [...a.tries, uci] }));
+    if (p.accept.includes(uci)) {
+      finish("found", uci);
+      return "solved";
+    }
+    setAttempt((a) => ({ ...a, tries: [...a.tries, uci] }));
+    return "wrong";
   };
   const next = () => {
     if (step + 1 === session.length) countEvent("practice-session-done");

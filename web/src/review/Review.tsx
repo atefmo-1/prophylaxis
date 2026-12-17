@@ -259,9 +259,10 @@ export function ReviewView({
     const uci = dragToUci(beforeFen, orig, dest);
     if (moment.retry.accept.includes(uci)) {
       finishMoment("found", uci);
-    } else {
-      setAttempts((a) => ({ ...a, [momentPly!]: { ...a[momentPly!], status: "trying", tries: [...(a[momentPly!]?.tries ?? []), uci], last: uci } }));
+      return "solved";
     }
+    setAttempts((a) => ({ ...a, [momentPly!]: { ...a[momentPly!], status: "trying", tries: [...(a[momentPly!]?.tries ?? []), uci], last: uci } }));
+    return "wrong";
   };
 
   const nextMoment = () => {

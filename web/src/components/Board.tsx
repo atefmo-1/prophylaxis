@@ -9,8 +9,8 @@ import { makeSquare, parseUci } from "chessops/util";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import "chessground/assets/chessground.base.css";
 import "chessground/assets/chessground.cburnett.css";
-import { dragToUci, playUci, sanOf } from "../lib/rules";
-import { play, soundBetween, soundOf } from "../lib/sound";
+import { dragToUci, playUci } from "../lib/rules";
+import { play, soundBetween, soundOfTry, type Verdict } from "../lib/sound";
 import type { MoveClass } from "../types";
 import { ClassIcon } from "./ClassIcon";
 
@@ -24,7 +24,8 @@ export interface Arrow {
 export interface Movable {
   color: "white" | "black";
   dests: Map<Key, Key[]>;
-  onMove: (orig: string, dest: string) => void;
+  /** Says whether the move was wrong or solved the position, where that's the question: each has its own sound. */
+  onMove: (orig: string, dest: string) => Verdict | void;
 }
 
 interface Props {
@@ -149,12 +150,10 @@ export function Board(props: Props) {
   const heard = useRef<string | null>(null);
   const onMove = (orig: string, dest: string) => {
     const p = latest.current;
-    if (p.sounds) {
-      const uci = dragToUci(p.fen, orig, dest);
-      play(soundOf(sanOf(p.fen, uci)));
-      heard.current = playUci(p.fen, uci);
-    }
-    p.movable?.onMove(orig, dest);
+    const uci = dragToUci(p.fen, orig, dest);
+    if (p.sounds) heard.current = playUci(p.fen, uci);
+    const verdict = p.movable?.onMove(orig, dest);
+    if (p.sounds) play(soundOfTry(p.fen, uci, verdict));
   };
 
   // Created at the real position, so the first paint never animates in from the starting position.

@@ -1,14 +1,38 @@
-// The sounds pieces make: a knock on wood for a move, a sharper double one for a capture, two for castling, and a knock
-// with a short ring for a check. They're worked out here, in code: nothing to download, and nobody else's recordings.
+// The sounds pieces make: short marimba notes, a different little tune for each thing a move can be, and two more for a try
+// in Practice, a puzzle or a key moment. They're worked out here, in code: nothing to download, and nobody else's recordings.
 import { useState } from "react";
-import { isCheck, playUci, sanOf } from "./rules";
+import { playUci, position, sanOf } from "./rules";
 
-export type Sound = "move" | "capture" | "castle" | "check";
+/** What the page makes of a move tried in Practice, a puzzle or a key moment. */
+export type Verdict = "wrong" | "solved";
+export type Sound = "move" | "capture" | "castle" | "check" | "promote" | "mate" | "draw" | Verdict;
 
 // --- Which sound ---------------------------------------------------------------------------------------------------
 
-export const soundOf = (san: string): Sound =>
-  /[+#]/.test(san) ? "check" : san.startsWith("O-O") ? "castle" : san.includes("x") ? "capture" : "move";
+/** A position that ends the game, or a check. Draws the players agree on, or by repetition, can't be seen on the board. */
+function ending(fen: string): Sound | null {
+  const pos = position(fen);
+  if (pos.isCheckmate()) return "mate";
+  if (pos.isStalemate() || pos.isInsufficientMaterial()) return "draw";
+  return pos.isCheck() ? "check" : null;
+}
+
+/** The sound of a move. One that's several things at once sounds like the rarest: mate, draw, new queen, check, the rest. */
+export function soundOf(fen: string, uci: string): Sound {
+  const san = sanOf(fen, uci);
+  const next = playUci(fen, uci);
+  const end = next ? ending(next) : null;
+  if (end && end !== "check") return end;
+  if (san.includes("=")) return "promote";
+  return end ?? (san.startsWith("O-O") ? "castle" : san.includes("x") ? "capture" : "move");
+}
+
+/** The sound of a move tried on the board: right or wrong, if the page says which. Mate sounds like mate. */
+export function soundOfTry(fen: string, uci: string, verdict?: Verdict | void): Sound {
+  if (verdict === "wrong") return "wrong";
+  const own = soundOf(fen, uci);
+  return verdict && own !== "mate" ? verdict : own;
+}
 
 const pieces = (fen: string) => fen.split(" ")[0];
 
@@ -28,65 +52,80 @@ export function soundBetween(from: string, to: string, lastMove?: string | null)
   if (pieces(from) === pieces(to)) return null;
   if (lastMove) {
     const next = playUci(from, lastMove);
-    if (next && pieces(next) === pieces(to)) return soundOf(sanOf(from, lastMove));
-    return isCheck(to) ? "check" : "move";
+    if (next && pieces(next) === pieces(to)) return soundOf(from, lastMove);
+    return ending(to) ?? "move";
   }
   return changed(from, to) <= 4 ? "move" : null;
 }
 
 // --- What they sound like --------------------------------------------------------------------------------------------
 
-// A small solid piece on a wooden board: a click as they touch, then the wood's own few notes, the high ones gone first.
-const WOOD = [
-  { hz: 230, level: 0.7, fade: 0.03 },
-  { hz: 560, level: 1, fade: 0.02 }, // phone speakers hardly play anything below this
-  { hz: 1240, level: 0.9, fade: 0.014 },
-  { hz: 2500, level: 0.45, fade: 0.008 },
+// A wooden bar hit with a soft mallet: its note, and two higher ones that are gone almost at once.
+const BAR = [
+  { times: 1, level: 1, fade: 0.13 },
+  { times: 3.98, level: 0.28, fade: 0.035 },
+  { times: 9.9, level: 0.08, fade: 0.012 },
 ];
-const RING = [
-  { hz: 1175, level: 0.5, fade: 0.085 },
-  { hz: 1760, level: 0.32, fade: 0.06 },
-];
+// The first echoes of a small room: how late, in seconds, and how strong.
+const ECHOES = [[0.007, 0.14], [0.011, -0.11], [0.017, 0.1], [0.023, -0.08], [0.031, 0.064], [0.043, -0.05], [0.059, 0.036]];
 
-interface Knock {
-  at: number; // seconds
-  level: number;
-  pitch: number; // 1 is the wood as it is
-  ring?: boolean;
-}
-const KNOCKS: Record<Sound, Knock[]> = {
-  move: [{ at: 0, level: 0.75, pitch: 1 }],
-  capture: [
-    { at: 0, level: 0.6, pitch: 1.5 }, // the pieces touch
-    { at: 0.038, level: 0.9, pitch: 0.92 }, // and the new one lands
+const NOTES = { C4: 261.63, G4: 392, C5: 523.25, D5: 587.33, Eb5: 622.25, E5: 659.26, G5: 783.99, A5: 880, C6: 1046.5 };
+/** Note, when it's hit (seconds), how hard, and how long it rings (1 is a plain bar). */
+type Hit = [note: keyof typeof NOTES, at: number, level: number, ring: number];
+// The levels make a move, a capture and the rest about as loud as they should be next to each other.
+const TUNES: Record<Sound, Hit[]> = {
+  move: [["C5", 0, 0.571, 0.7]],
+  capture: [["G5", 0, 0.503, 0.5], ["C5", 0.06, 0.683, 0.8]],
+  castle: [["C5", 0, 0.521, 0.7], ["E5", 0.13, 0.555, 0.8]],
+  check: [["A5", 0, 0.461, 0.6], ["A5", 0.1, 0.487, 1]],
+  promote: [["C5", 0, 0.467, 0.8], ["E5", 0.085, 0.511, 0.8], ["G5", 0.17, 0.554, 0.8], ["C6", 0.255, 0.598, 1.8]],
+  mate: [
+    ["G5", 0, 0.76, 0.9], ["E5", 0.11, 0.76, 0.9], ["C5", 0.22, 0.76, 0.9],
+    ["C4", 0.37, 0.464, 2.6], ["G4", 0.37, 0.464, 2.6], ["C5", 0.37, 0.464, 2.6], ["E5", 0.37, 0.464, 2.6],
   ],
-  castle: [
-    { at: 0, level: 0.7, pitch: 1 },
-    { at: 0.12, level: 0.7, pitch: 0.88 },
-  ],
-  check: [{ at: 0, level: 1, pitch: 1.12, ring: true }],
+  draw: [["D5", 0, 0.471, 1], ["D5", 0.2, 0.441, 1.6]],
+  wrong: [["Eb5", 0, 0.573, 0.8], ["C5", 0.13, 0.607, 1.2]],
+  solved: [["G5", 0, 0.491, 0.8], ["C6", 0.1, 0.583, 1.6]],
 };
 
 /** One sound as samples between -1 and 1. The same every time. */
 export function render(sound: Sound, rate: number): Float32Array<ArrayBuffer> {
-  const knocks = KNOCKS[sound];
-  const last = knocks[knocks.length - 1];
-  const out = new Float32Array(Math.ceil((last.at + (last.ring ? 0.45 : 0.2)) * rate));
+  const hits = TUNES[sound];
+  const seconds = Math.max(...hits.map(([, at, , ring]) => at + BAR[0].fade * ring * 5)) + 0.06;
+  const dry = new Float32Array(Math.ceil(seconds * rate));
+  const low = Math.exp((-2 * Math.PI * 4000) / rate); // the mallet's tap: noise between 400 and 4,000 Hz
+  const high = Math.exp((-2 * Math.PI * 400) / rate);
   let seed = 1;
-  for (const { at, level, pitch, ring } of knocks) {
-    const notes = [...WOOD.map((n) => ({ ...n, hz: n.hz * pitch })), ...(ring ? RING : [])];
-    const loudest = notes.reduce((a, n) => a + n.level, 0);
+  for (const [note, at, level, ring] of hits) {
     const start = Math.round(at * rate);
-    for (let i = start; i < out.length; i++) {
+    let [a, b, c] = [0, 0, 0];
+    for (let i = start; i < Math.min(dry.length, start + 0.021 * rate); i++) {
       const t = (i - start) / rate;
-      seed = (seed * 16807) % 2147483647; // noise, for the click
-      const click = (seed / 1073741824 - 1) * 0.5 * Math.exp(-t / 0.0015);
-      let v = click;
-      for (const n of notes) v += n.level * Math.sin(2 * Math.PI * n.hz * t) * Math.exp(-t / n.fade);
-      out[i] += (level * Math.min(1, t / 0.0005) * v) / loudest; // half a millisecond to start, so it doesn't crackle
+      seed = (seed * 16807) % 2147483647;
+      a += (1 - low) * (seed / 1073741824 - 1 - a);
+      b += (1 - low) * (a - b);
+      c += (1 - high) * (b - c);
+      dry[i] += level * 0.12 * (b - c) * Math.min(1, t / 0.0003) * Math.exp(-t / 0.003);
+    }
+    for (const { times, level: part, fade } of BAR) {
+      const gone = times === 1 ? fade * ring : fade; // only the note itself rings longer
+      const step = 2 * Math.PI * NOTES[note] * times;
+      for (let i = start; i < Math.min(dry.length, start + gone * 7 * rate); i++) {
+        const t = (i - start) / rate;
+        dry[i] += level * 0.36 * part * Math.sin(step * t) * Math.min(1, t / 0.001) * Math.exp(-t / gone);
+      }
     }
   }
-  const end = Math.round(0.01 * rate);
+  const out = dry.slice();
+  for (const [late, strength] of ECHOES) {
+    const d = Math.round(late * rate);
+    let soft = 0; // walls give back less of the high notes
+    for (let i = d; i < out.length; i++) {
+      soft += 0.45 * (dry[i - d] - soft);
+      out[i] += strength * soft;
+    }
+  }
+  const end = Math.round(0.05 * rate);
   for (let i = 0; i < end; i++) out[out.length - 1 - i] *= i / end;
   return out;
 }
@@ -106,6 +145,7 @@ let on = read();
 const GAP_MS = 60; // holding an arrow key down runs through a game faster than this
 let last = -Infinity;
 let audio: { context: AudioContext; sounds: Map<Sound, AudioBuffer> } | null = null;
+let playing: GainNode | null = null;
 
 function getAudio() {
   if (audio) return audio;
@@ -113,14 +153,19 @@ function getAudio() {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
   if (session) session.type = "ambient";
   const context = new AudioContext({ latencyHint: "interactive" });
-  const sounds = new Map<Sound, AudioBuffer>();
-  for (const name of Object.keys(KNOCKS) as Sound[]) {
-    const samples = render(name, context.sampleRate);
-    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
-    buffer.copyToChannel(samples, 0);
-    sounds.set(name, buffer);
-  }
-  return (audio = { context, sounds });
+  return (audio = { context, sounds: new Map() });
+}
+
+/** A sound, worked out the first time it's needed. */
+function bufferOf(sound: Sound): AudioBuffer {
+  const { context, sounds } = getAudio();
+  const made = sounds.get(sound);
+  if (made) return made;
+  const samples = render(sound, context.sampleRate);
+  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+  buffer.copyToChannel(samples, 0);
+  sounds.set(sound, buffer);
+  return buffer;
 }
 
 export function play(sound: Sound | null) {
@@ -131,11 +176,14 @@ export function play(sound: Sound | null) {
   if (now - last < GAP_MS) return;
   last = now;
   try {
-    const { context, sounds } = getAudio();
+    const { context } = getAudio();
     if (context.state !== "running") void context.resume().catch(() => undefined);
     const source = context.createBufferSource();
-    source.buffer = sounds.get(sound)!;
-    source.connect(context.destination);
+    source.buffer = bufferOf(sound);
+    // The notes ring on, so the last sound makes way for this one: stepping quickly through a game never piles them up.
+    playing?.gain.setTargetAtTime(0, context.currentTime, 0.02);
+    playing = context.createGain();
+    source.connect(playing).connect(context.destination);
     source.start();
   } catch {
     // No sound on this device: the board works the same.

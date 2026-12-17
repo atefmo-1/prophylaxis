@@ -143,14 +143,16 @@ function PuzzleBoard(props: {
     if (!right || !next) {
       setWrongOnce(true);
       setMissed(uci);
-      return;
+      return "wrong";
     }
     setMissed(null);
     setHint(null);
     setFen(next);
     setLastMove(uci);
     setPly(ply + 1);
-    if (last) finish("solved");
+    if (!last) return; // right so far: it sounds like the move it is
+    finish("solved");
+    return "solved";
   };
 
   const solving = status === "solving" && ply % 2 === 1;
